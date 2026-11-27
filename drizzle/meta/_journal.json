@@ -351,6 +351,13 @@
       "when": 1795893950462,
       "tag": "0049_heavy_gorilla_man",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795900631889,
+      "tag": "0050_glamorous_the_liberteens",
+      "breakpoints": true
     }
   ]
 }
