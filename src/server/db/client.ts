@@ -9,6 +9,11 @@ export type AppDb = PgDatabase<PgQueryResultHKT>;
 let cached: AppDb | undefined;
 
 /**
+ * Conexiones por instancia. Indicadores lanza cerca de 40 consultas en paralelo: con 10 las
+ * despacha en la mitad de las tandas que con 5.
+ */
+const POOL_SIZE = 10;
+/**
  * Las conexiones ociosas se conservan 10 minutos. Con 20 segundos, cada clic después de llenar
  * un formulario pagaba abrir una conexión nueva (TLS + autenticación): más de un segundo.
  */
@@ -76,7 +81,7 @@ export function getDb(): AppDb {
     const { DATABASE_URL } = getDbEnv();
     const pooled = isPooledUrl(DATABASE_URL);
     const client = postgres(DATABASE_URL, {
-      max: 5,
+      max: POOL_SIZE,
       idle_timeout: IDLE_TIMEOUT_SECONDS,
       connect_timeout: CONNECT_TIMEOUT_SECONDS,
       ...(pooled ? {} : { connection: SESSION_LIMITS }),

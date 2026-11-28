@@ -81,6 +81,10 @@ export const workOrders = pgTable(
     index("idx_work_orders_bike").on(t.bikeId),
     index("idx_work_orders_customer").on(t.customerId),
     index("idx_work_orders_branch_delivery_date").on(t.branchId, t.estimatedDeliveryDate),
+    index("idx_work_orders_branch_created").on(t.branchId, t.createdAt),
+    index("idx_work_orders_branch_delivered")
+      .on(t.branchId, t.deliveredAt)
+      .where(sql`delivered_at is not null`),
     check("work_orders_number_check", sql`number >= 1`),
     check("work_orders_pricing_mode_check", sql`pricing_mode in ('final', 'neto')`),
     check("work_orders_pricing_amounts_check", sql`subtotal_clp >= 0 and vat_clp >= 0`),

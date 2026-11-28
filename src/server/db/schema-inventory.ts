@@ -113,6 +113,7 @@ export const stockMovements = pgTable(
   },
   (t) => [
     index("idx_stock_movements_product_created").on(t.productId, t.createdAt),
+    index("idx_stock_movements_branch_reference").on(t.branchId, t.referenceId),
     check(
       "stock_movements_kind_check",
       sql`kind in ('compra', 'venta', 'consumo_orden', 'ajuste', 'devolucion', 'anulacion')`,

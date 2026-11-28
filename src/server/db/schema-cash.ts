@@ -72,6 +72,7 @@ export const cashMovements = pgTable(
   (t) => [
     index("idx_cash_movements_session_created").on(t.cashSessionId, t.createdAt),
     index("idx_cash_movements_reference").on(t.referenceKind, t.referenceId),
+    index("idx_cash_movements_branch_created").on(t.branchId, t.createdAt),
     check("cash_movements_kind_check", sql`kind in ('ingreso', 'egreso')`),
     check("cash_movements_amount_check", sql`amount_clp > 0`),
     check(
