@@ -146,7 +146,7 @@ export async function addProductPartItem(
             eq(products.forSale, true),
           ),
         )
-        .for("update");
+        .for("no key update");
       if (!product) return { ok: false, code: "not_found" } as const;
       const item = await insertPart(tx, actor, access.order, product, parsed.data.quantity, now);
       await moveItemStock(tx, actor, item, "consumo_orden", now);

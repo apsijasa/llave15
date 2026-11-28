@@ -45,7 +45,7 @@ async function lockBranch(db: AppDb, branchId: string): Promise<void> {
     .select({ id: branches.id })
     .from(branches)
     .where(eq(branches.id, branchId))
-    .for("update");
+    .for("no key update");
 }
 
 async function auditUser(
@@ -138,7 +138,7 @@ async function updateUser(
       .select()
       .from(users)
       .where(and(eq(users.id, userId), eq(users.branchId, actor.branchId)))
-      .for("update");
+      .for("no key update");
     if (!user) return { ok: false, code: "not_found" };
     if (!(await preservesOwner(tx, user, changes))) return { ok: false, code: "last_owner" };
     await tx

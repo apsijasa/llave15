@@ -151,7 +151,7 @@ async function lockBranch(db: AppDb, branchId: string) {
     .select({ id: branches.id })
     .from(branches)
     .where(eq(branches.id, branchId))
-    .for("update");
+    .for("no key update");
 }
 
 async function insertInBranch(

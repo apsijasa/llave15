@@ -96,7 +96,7 @@ async function calculateSale(db: AppDb, actor: SessionUser, input: SaleInput, lo
           eq(products.forSale, true),
         ),
       );
-    const [product] = await (lock ? query.for("update") : query);
+    const [product] = await (lock ? query.for("no key update") : query);
     if (!product) throw new SaleFailure("not_found");
     if (product.stockQty < item.quantity) throw new SaleFailure("out_of_stock");
     items.push({
@@ -276,11 +276,12 @@ export async function createSale(db: AppDb, actor: SessionUser, input: unknown, 
     const parsed = parseSale(actor, input);
     return await db.transaction(async (tx) => {
       // La sucursal serializa la numeración; siempre se bloquea antes que los productos.
+      // `no key update`: un `for update` choca con el `key share` de cada insert con `branch_id`.
       const [branch] = await tx
         .select({ id: branches.id })
         .from(branches)
         .where(eq(branches.id, actor.branchId))
-        .for("update");
+        .for("no key update");
       if (!branch) throw new SaleFailure("not_found");
       const cash =
         parsed.method === "efectivo" ? await requireOpenCashSession(tx, branch.id) : null;

@@ -54,7 +54,7 @@ export async function setNewOrderPricingMode(
   if (!parsed.success) return { ok: false, code: "validation_error" } as const;
   return db.transaction(async (tx) => {
     const scope = eq(branches.id, actor.branchId);
-    const [branch] = await tx.select().from(branches).where(scope).for("update");
+    const [branch] = await tx.select().from(branches).where(scope).for("no key update");
     if (!branch) return { ok: false, code: "not_found" } as const;
     const from = branch.newOrderPricingMode;
     const to = parsed.data.mode;

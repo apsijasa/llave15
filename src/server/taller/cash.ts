@@ -207,6 +207,21 @@ export async function listCashSessions(db: AppDb, actor: SessionUser) {
     .limit(30);
 }
 
+/** Estado de la caja para mostrarlo: sin transacción ni locks, nunca para decidir una escritura. */
+export async function cashStatus(db: AppDb, branchId: string) {
+  const [[branch], session] = await Promise.all([
+    db
+      .select({ enabled: branches.cashControlEnabled })
+      .from(branches)
+      .where(eq(branches.id, branchId)),
+    openSession(db, branchId),
+  ]);
+  if (!branch?.enabled) return { mode: "off" } as const;
+  return session
+    ? ({ mode: "open", sessionId: session.id } as const)
+    : ({ mode: "closed" } as const);
+}
+
 /** Solo en la transacción del llamador, que ya comprobó el permiso de la operación. */
 export async function requireOpenCashSession(tx: AppDb, branchId: string) {
   const [branch] = await tx

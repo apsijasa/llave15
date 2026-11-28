@@ -20,6 +20,7 @@ paths:
 
 - Las páginas y endpoints son envoltorios: parsean, llaman a `src/server/**` y devuelven su resultado. Sin SQL en `src/pages/**`.
 - Error siempre `{ error, code, fields? }` con los códigos `validation_error` 422, `turnstile_failed` 403, `slot_unavailable`/`phone_limit` 409, `rate_limited` 429 (`Retry-After`), `shop_not_found` 404, `internal_error` 500.
+- Base ocupada: un deadlock (40P01) o una espera de lock agotada (55P03) que escapa de una página se responde 409, y un tiempo límite de consulta (57014) 503, desde `src/middleware.ts` con `src/lib/db-contention.ts` (`Retry-After`, `no-store`; JSON con `code: "busy"` bajo `/api/`). La transacción que falló se revirtió; el log lleva el patrón de la ruta, nunca la ruta (los tokens van en la URL).
 - Éxito de `POST /api/reservas`: 201 `{ code, service_date, start, end, mode, fee }`, sin envoltorio. `GET /api/disponibilidad`: `{ timezone, modo, capacity, days }`. Esas formas no cambian.
 - **Taller en la API pública:** `taller` (slug) en el cuerpo de `POST /api/reservas` y en la consulta de `GET /api/disponibilidad`; `scopeBySlug` → `null` (desconocido, reservado o `suspendido`) → 404 `shop_not_found` sin registrar el intento. Sin `taller`, `singleShopScope` (si lanza, 422 con el campo `taller`).
 - Orden en `POST /api/reservas`: taller → rate limit por (`branch_id`, IP) → zod con la configuración del taller → Turnstile (si siteverify devuelve `cdata`, debe ser el slug) → transacción → correos post-commit (un fallo de correo nunca cambia el 201).

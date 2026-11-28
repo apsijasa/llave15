@@ -203,10 +203,11 @@ export async function registerRefund(db: AppDb, actor: SessionUser, input: unkno
   if (!parsed.success) return { ok: false, code: "validation_error" } as const;
   try {
     return await db.transaction(async (tx) => {
+      // Orden de locks de pagos y anulaciones: primero la orden o la venta, después la caja.
+      const target = await resolveTarget(tx, actor, parsed.data);
       const cash = await requireOpenCashSession(tx, actor.branchId);
       if (cash.mode === "off") return { ok: false, code: "cash_control_off" } as const;
       if (cash.mode === "closed") return { ok: false, code: "cash_closed" } as const;
-      const target = await resolveTarget(tx, actor, parsed.data);
       if (!target) return { ok: false, code: "not_found" } as const;
       if (parsed.data.amountClp > (await refundableClp(tx, actor, target)))
         return { ok: false, code: "invalid_amount" } as const;
