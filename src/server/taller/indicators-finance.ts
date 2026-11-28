@@ -62,23 +62,23 @@ function paymentScope(actor: SessionUser, bounds: Bounds) {
 }
 
 async function income(db: AppDb, actor: SessionUser, bounds: Bounds) {
-  const paid = await db
-    .select({ amountClp: payments.amountClp })
-    .from(payments)
-    .where(paymentScope(actor, bounds));
-  const refunds = await db
-    .select({ amountClp: cashMovements.amountClp })
-    .from(cashMovements)
-    .where(
-      and(
-        eq(cashMovements.branchId, actor.branchId),
-        isNull(cashMovements.voidedAt),
-        eq(cashMovements.kind, "egreso"),
-        inArray(cashMovements.referenceKind, ["sale_refund", "order_refund"]),
-        gte(cashMovements.createdAt, bounds.start),
-        lt(cashMovements.createdAt, bounds.end),
+  // Lecturas independientes: van en paralelo para no sumar un viaje a la base por cada una.
+  const [paid, refunds] = await Promise.all([
+    db.select({ amountClp: payments.amountClp }).from(payments).where(paymentScope(actor, bounds)),
+    db
+      .select({ amountClp: cashMovements.amountClp })
+      .from(cashMovements)
+      .where(
+        and(
+          eq(cashMovements.branchId, actor.branchId),
+          isNull(cashMovements.voidedAt),
+          eq(cashMovements.kind, "egreso"),
+          inArray(cashMovements.referenceKind, ["sale_refund", "order_refund"]),
+          gte(cashMovements.createdAt, bounds.start),
+          lt(cashMovements.createdAt, bounds.end),
+        ),
       ),
-    );
+  ]);
   return {
     grossClp: sum(paid.map((row) => row.amountClp)),
     netClp: sum(paid.map((row) => netOfGross(row.amountClp))),

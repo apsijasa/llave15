@@ -100,6 +100,7 @@ export const customers = pgTable(
     uniqueIndex("uq_customers_rut").on(t.branchId, t.rut).where(sql`rut is not null`),
     index("idx_customers_branch_phone").on(t.branchId, t.phoneE164),
     index("idx_customers_branch_name").on(t.branchId, t.name),
+    index("idx_customers_branch_created").on(t.branchId, t.createdAt),
     check(
       "customers_discovery_channel_check",
       sql`discovery_channel is null or discovery_channel in ('instagram', 'google', 'recomendacion', 'sitio_web', 'paso_por_el_taller', 'otro')`,

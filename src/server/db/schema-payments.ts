@@ -55,6 +55,7 @@ export const payments = pgTable(
     index("idx_payments_branch_received").on(t.branchId, t.receivedAt),
     index("idx_payments_sale").on(t.saleId),
     index("idx_payments_cash_session").on(t.cashSessionId),
+    index("idx_payments_work_order").on(t.workOrderId),
     check("payments_kind_check", sql`kind in ('abono', 'final')`),
     check(
       "payments_method_check",
