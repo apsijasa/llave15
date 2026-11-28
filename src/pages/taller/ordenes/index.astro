@@ -1,7 +1,9 @@
 ---
+import { parsePage, PAGE_PARAM } from "../../../lib/pagination.ts";
 import { PLATFORM } from "../../../lib/platform.ts";
 import Card from "../../../components/taller/Card.astro";
 import PageHeader from "../../../components/taller/PageHeader.astro";
+import Pager from "../../../components/taller/Pager.astro";
 import TallerLayout from "../../../layouts/TallerLayout.astro";
 import { isAllowedOrigin } from "../../../server/api/handlers.ts";
 import { formatClp } from "../../../server/email/templates.ts";
@@ -10,7 +12,7 @@ import { can, forbiddenResponse } from "../../../server/auth/permissions.ts";
 import { getDb } from "../../../server/db/client.ts";
 import { formatOrderNumber } from "../../../server/taller/orders.ts";
 import { statusLabel } from "../../../server/taller/rules.ts";
-import { listOrders, orderScopeSchema } from "../../../server/taller/status.ts";
+import { listOrdersPage, orderScopeSchema } from "../../../server/taller/status.ts";
 
 export const prerender = false;
 const PATH = "/taller/ordenes";
@@ -25,7 +27,8 @@ if (Astro.request.method === "POST" && !isAllowedOrigin(Astro.request)) return f
 if (!can(user.role, "orders.edit")) return forbiddenResponse();
 Astro.response.headers.set("cache-control", "no-store");
 const scope = orderScopeSchema.parse({ scope: "open" });
-const orders = await listOrders(db, user, scope);
+const page = parsePage(Astro.url.searchParams.get(PAGE_PARAM));
+const { rows: orders, info } = await listOrdersPage(db, user, scope, page);
 ---
 
 <TallerLayout title={`Órdenes — ${PLATFORM.name}`} description="Órdenes abiertas del taller." path={PATH} user={user}>
@@ -47,6 +50,7 @@ const orders = await listOrders(db, user, scope);
           {orders.length === 0 && <tr><td colspan="6" class="muted">No hay órdenes abiertas.</td></tr>}
         </tbody>
       </table>
-    </div></Card>
+    </div>
+    <Pager info={info} path={PATH} label="Páginas de órdenes" /></Card>
   </div>
 </TallerLayout>

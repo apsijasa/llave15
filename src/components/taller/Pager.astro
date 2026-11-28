@@ -1,0 +1,41 @@
+---
+import { pageHref } from "../../lib/pagination.ts";
+import type { PageInfo } from "../../lib/pagination.ts";
+
+interface Props {
+  info: PageInfo;
+  path: string;
+  /** Filtros vigentes que cada enlace debe conservar. */
+  params?: Record<string, string>;
+  /** Nombre accesible de la navegación, por ejemplo "Páginas de ventas". */
+  label: string;
+}
+
+const { info, path, params = {}, label } = Astro.props;
+const number = new Intl.NumberFormat("es-CL");
+---
+
+{info.pageCount > 1 && (
+  <nav class="pager" aria-label={label}>
+    {info.prev !== null && <a class="btn ghost" rel="prev" href={pageHref(path, params, info.prev)}>Anterior</a>}
+    <p class="pager-status">Página {number.format(info.page)} de {number.format(info.pageCount)} · {number.format(info.from)}–{number.format(info.to)} de {number.format(info.total)}</p>
+    {info.next !== null && <a class="btn ghost" rel="next" href={pageHref(path, params, info.next)}>Siguiente</a>}
+  </nav>
+)}
+
+<style is:global>
+  .taller .pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-block-start: 16px;
+  }
+  .taller .pager a {
+    text-decoration: none;
+  }
+  .taller .pager-status {
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+</style>

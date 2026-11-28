@@ -13,6 +13,7 @@ import {
   changeOrderStatus,
   listMechanics,
   listOrders,
+  listOrdersPage,
   orderDetail,
   takeOrder,
   updateOrderNotes,
@@ -376,4 +377,24 @@ it("rechaza todas las transiciones fuera de MANUAL_TRANSITIONS", async () => {
   }
   expect(await test.db.select().from(workOrderStatusHistory)).toEqual([]);
   expect(await test.db.select().from(auditLog)).toEqual([]);
+});
+
+it("la lista paginada coincide con la lista completa y no cruza sucursales ni accesos", async () => {
+  await createOrder("diagnostico", null);
+  await createOrder("entregada");
+  for (const scope of ["open", "all", "mine"] as const) {
+    for (const user of [owner, mechanic]) {
+      const all = await listOrders(test.db, user, { scope });
+      const paged = await listOrdersPage(test.db, user, { scope }, 1);
+      expect(paged.rows).toEqual(all);
+      expect(paged.info).toMatchObject({ page: 1, pageCount: 1, total: all.length });
+    }
+  }
+  expect((await listOrdersPage(test.db, owner, { scope: "open" }, 5)).info.page).toBe(1);
+  const [branch] = await test.db.insert(branches).values({ name: "Otra sucursal" }).returning();
+  const outsider = await actor(branch?.id ?? "", "owner");
+  expect(await listOrdersPage(test.db, outsider, { scope: "all" }, 1)).toMatchObject({
+    rows: [],
+    info: { total: 0 },
+  });
 });
