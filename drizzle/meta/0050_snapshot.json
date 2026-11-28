@@ -1,5 +1,5 @@
 {
-  "id": "f8ef72a3-bb4f-434c-89b4-e89ef911d834",
+  "id": "74cc80ca-4d78-4a80-807f-bdac58bddc86",
   "prevId": "45d856e3-0aee-432b-8ba3-86186f6233e9",
   "version": "7",
   "dialect": "postgresql",
@@ -123,27 +123,6 @@
             },
             {
               "expression": "reference_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_cash_movements_branch_created": {
-          "name": "idx_cash_movements_branch_created",
-          "columns": [
-            {
-              "expression": "branch_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1610,27 +1589,6 @@
             },
             {
               "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_stock_movements_branch_reference": {
-          "name": "idx_stock_movements_branch_reference",
-          "columns": [
-            {
-              "expression": "branch_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "reference_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -7099,49 +7057,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "idx_work_orders_branch_created": {
-          "name": "idx_work_orders_branch_created",
-          "columns": [
-            {
-              "expression": "branch_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_work_orders_branch_delivered": {
-          "name": "idx_work_orders_branch_delivered",
-          "columns": [
-            {
-              "expression": "branch_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "delivered_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "delivered_at is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -7289,7 +7204,7 @@
         },
         "work_orders_status_check": {
           "name": "work_orders_status_check",
-          "value": "status in ('creado', 'en_progreso', 'en_pausa', 'pagado', 'reservada', 'recibida', 'diagnostico', 'esperando_aprobacion', 'esperando_repuesto', 'en_reparacion', 'control_calidad', 'lista_para_retirar', 'entregada', 'cancelada', 'trabajo_rechazado')"
+          "value": "status in ('creado', 'diagnostico', 'esperando_aprobacion', 'en_progreso', 'esperando_repuesto', 'en_pausa', 'lista_para_retirar', 'pagado', 'entregada', 'cancelada')"
         },
         "work_orders_non_negative_check": {
           "name": "work_orders_non_negative_check",
@@ -7782,21 +7697,6 @@
           "columns": [
             {
               "expression": "cash_session_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_payments_work_order": {
-          "name": "idx_payments_work_order",
-          "columns": [
-            {
-              "expression": "work_order_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -9958,27 +9858,6 @@
             },
             {
               "expression": "name",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_customers_branch_created": {
-          "name": "idx_customers_branch_created",
-          "columns": [
-            {
-              "expression": "branch_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

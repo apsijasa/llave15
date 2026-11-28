@@ -14,7 +14,6 @@ import { emptyPage, fetchPage } from "./paging.ts";
 import {
   isManualTransition,
   normalizeOrderStatus,
-  withLegacyStatuses,
   MECHANIC_UNASSIGNED_ACCESS_STATUSES,
   ORDER_STATUSES,
   TERMINAL_STATUSES,
@@ -154,15 +153,13 @@ function orderListFilter(actor: SessionUser, scope: OrderScope) {
     eq(workOrders.assignedMechanicId, actor.id),
     and(
       isNull(workOrders.assignedMechanicId),
-      inArray(workOrders.status, withLegacyStatuses(MECHANIC_UNASSIGNED_ACCESS_STATUSES)),
+      inArray(workOrders.status, [...MECHANIC_UNASSIGNED_ACCESS_STATUSES]),
     ),
   );
   return and(
     eq(workOrders.branchId, actor.branchId),
     isNull(workOrders.voidedAt),
-    scope === "open"
-      ? notInArray(workOrders.status, withLegacyStatuses(TERMINAL_STATUSES))
-      : undefined,
+    scope === "open" ? notInArray(workOrders.status, [...TERMINAL_STATUSES]) : undefined,
     scope === "mine" ? eq(workOrders.assignedMechanicId, actor.id) : undefined,
     actor.role === "mechanic" ? mechanicAccess : undefined,
   );
