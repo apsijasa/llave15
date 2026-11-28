@@ -79,11 +79,14 @@ rm -rf node_modules
 - **Replit no reemplaza un CHECK que conserva su nombre** (visto el 27-11-2026 al publicar FX-04). La publicación llevó a producción la tabla `purchase_imports` y el nuevo valor por defecto de `work_orders.status`, pero dejó con su definición antigua `work_orders_status_check`, `work_orders_delivered_paid_check` y `work_orders_qc_check`, que la migración `0045` borra y vuelve a crear con el mismo nombre. El código publicado escribía estados que la base de producción rechazaba. Por eso, después de publicar una migración que cambia un CHECK existente, hay que comparar su definición en producción con la del workspace, en modo de solo lectura:
 
   ```bash
-  read -r -s -p "Conexión de producción: " PRODUCTION_DATABASE_URL
-  psql "$PRODUCTION_DATABASE_URL" -c "select conname, pg_get_constraintdef(oid) from pg_constraint where conrelid = '<tabla>'::regclass and contype = 'c' order by conname;"
-  psql "$DATABASE_URL" -c "select conname, pg_get_constraintdef(oid) from pg_constraint where conrelid = '<tabla>'::regclass and contype = 'c' order by conname;"
+  read -r -s -p "Conexión de producción: " PRODUCTION_DATABASE_URL; echo
+  case "$PRODUCTION_DATABASE_URL" in postgres*) echo "conexión ok";; *) echo "no parece una conexión";; esac
+  psql "$PRODUCTION_DATABASE_URL" -P pager=off -At -c "select 'produccion: ' || conname || ' ' || pg_get_constraintdef(oid) from pg_constraint where conrelid = '<tabla>'::regclass and contype = 'c' order by conname;"
+  psql "$DATABASE_URL" -P pager=off -At -c "select 'workspace: ' || conname || ' ' || pg_get_constraintdef(oid) from pg_constraint where conrelid = '<tabla>'::regclass and contype = 'c' order by conname;"
   unset PRODUCTION_DATABASE_URL
   ```
+
+  Un comando a la vez, esperando que termine el anterior: `read` espera la conexión (no se ve al escribir) y la línea `case` debe decir `conexión ok`. `-P pager=off` es necesario: sin él, la definición larga se abre en el paginador y desaparece al salir con `q` (visto el 28-11-2026 al publicar FX-06).
 
   Si difieren, el dueño decide si aplica en producción, en una sola transacción (`psql -v ON_ERROR_STOP=1 --single-transaction`) y con un respaldo del día, exactamente los `DROP CONSTRAINT` y `ADD CONSTRAINT` de la migración. Es la única excepción a no tocar el esquema de producción a mano, y solo se hace si los CHECK nuevos aceptan todas las filas existentes. Así se resolvió FX-04 el 27-11-2026. Los scripts de traspaso, como `orders:remap-status`, fallan con `remap_failed` mientras producción conserve el CHECK antiguo.
 

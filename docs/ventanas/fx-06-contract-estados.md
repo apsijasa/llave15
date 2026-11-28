@@ -30,11 +30,14 @@ El CHECK admite solo los diez estados actuales (migración `0050`, que va despu�
 4. Comparar `work_orders_status_check` en producción con el del workspace, en modo de solo lectura (Replit no reemplaza un CHECK que conserva su nombre; `docs/BITACORA.md` §2):
 
    ```bash
-   read -r -s -p "Conexión de producción: " PRODUCTION_DATABASE_URL
-   psql "$PRODUCTION_DATABASE_URL" -c "select pg_get_constraintdef(oid) from pg_constraint where conname = 'work_orders_status_check';"
-   psql "$DATABASE_URL" -c "select pg_get_constraintdef(oid) from pg_constraint where conname = 'work_orders_status_check';"
+   read -r -s -p "Conexión de producción: " PRODUCTION_DATABASE_URL; echo
+   case "$PRODUCTION_DATABASE_URL" in postgres*) echo "conexión ok";; *) echo "no parece una conexión";; esac
+   psql "$PRODUCTION_DATABASE_URL" -P pager=off -At -c "select 'produccion: ' || pg_get_constraintdef(oid) from pg_constraint where conname = 'work_orders_status_check';"
+   psql "$DATABASE_URL" -P pager=off -At -c "select 'workspace: ' || pg_get_constraintdef(oid) from pg_constraint where conname = 'work_orders_status_check';"
    unset PRODUCTION_DATABASE_URL
    ```
+
+   Un comando a la vez, esperando que termine el anterior: `read` espera la conexión (no se ve al escribir) y la línea `case` debe decir `conexión ok`. `-P pager=off` es necesario: sin él, la definición larga se abre en el paginador y desaparece al salir con `q` (visto el 28-11-2026 al publicar FX-06).
 
    Si producción todavía lista `reservada`, `recibida`, `en_reparacion`, `control_calidad` o `trabajo_rechazado`, el dueño decide si aplica a mano, con un respaldo del día y en una sola transacción (`psql -v ON_ERROR_STOP=1 --single-transaction`), exactamente las dos sentencias de `drizzle/0050_*.sql`. Solo se aplica si `"pending":0` sigue vigente: el CHECK nuevo rechaza cualquier orden con un estado heredado.
 5. Revisar `/taller/ordenes` y la ficha de una orden con historial viejo.
