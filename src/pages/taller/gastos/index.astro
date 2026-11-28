@@ -4,14 +4,16 @@ import { DateTime } from "luxon";
 import { z } from "zod";
 import Card from "../../../components/taller/Card.astro";
 import PageHeader from "../../../components/taller/PageHeader.astro";
+import Pager from "../../../components/taller/Pager.astro";
 import TallerLayout from "../../../layouts/TallerLayout.astro";
+import { pageHref, parsePage, PAGE_PARAM } from "../../../lib/pagination.ts";
 import { PLATFORM } from "../../../lib/platform.ts";
 import { isAllowedOrigin } from "../../../server/api/handlers.ts";
 import { loginRedirect, requireAdmin, SESSION_COOKIE } from "../../../server/auth/admin-auth.ts";
 import { can, forbiddenResponse } from "../../../server/auth/permissions.ts";
 import { getDb } from "../../../server/db/client.ts";
 import { formatClp } from "../../../server/email/templates.ts";
-import { listExpenses, recordExpense, voidExpense } from "../../../server/taller/expenses.ts";
+import { listExpensesPage, recordExpense, voidExpense } from "../../../server/taller/expenses.ts";
 import {
   EXPENSE_CATEGORIES,
   EXPENSE_CATEGORY_LABELS,
@@ -48,7 +50,8 @@ const rangeValues = {
   from: Astro.url.searchParams.get("desde") ?? today.startOf("month").toFormat("yyyy-MM-dd"),
   to: Astro.url.searchParams.get("hasta") ?? today.toFormat("yyyy-MM-dd"),
 };
-const rangeQuery = new URLSearchParams({ desde: rangeValues.from, hasta: rangeValues.to });
+const rangeParams = { desde: rangeValues.from, hasta: rangeValues.to };
+const page = parsePage(Astro.url.searchParams.get(PAGE_PARAM));
 const notice = z
   .object({ hecho: z.enum(["record", "void"]) })
   .safeParse(Object.fromEntries(Astro.url.searchParams));
@@ -93,10 +96,12 @@ if (Astro.request.method === "POST") {
           now,
         );
   if (result.ok) {
-    rangeQuery.set("hecho", values.action === "void" ? "void" : "record");
+    const isVoid = values.action === "void";
+    const done = { ...rangeParams, hecho: isVoid ? "void" : "record" };
+    // Un gasto nuevo se ve en la primera página; al anular se vuelve a la página en que estaba.
     return new Response(null, {
       status: 303,
-      headers: { location: `${PATH}?${rangeQuery}`, "cache-control": "no-store" },
+      headers: { location: pageHref(PATH, done, isVoid ? page : 1), "cache-control": "no-store" },
     });
   }
   if (result.code === "forbidden") return forbiddenResponse();
@@ -104,11 +109,11 @@ if (Astro.request.method === "POST") {
     result.code === "validation_error" ? 422 : result.code === "not_found" ? 404 : 409;
   error = ERRORS[result.code] ?? "No se pudo guardar el gasto.";
 }
-const rows = await listExpenses(db, user, rangeValues);
+const { rows, info, activeTotalClp: total } = await listExpensesPage(db, user, rangeValues, page);
+const voidAction = pageHref(PATH, rangeParams, info.page);
 const suppliers = can(user.role, "purchases.manage") ? await listSuppliers(db, user) : [];
 const isRecord = Astro.request.method === "POST" && values.action !== "void";
 const dateFormat = new Intl.DateTimeFormat("es-CL", { dateStyle: "short", timeZone: "UTC" });
-const total = rows.filter((row) => !row.voidedAt).reduce((sum, row) => sum + row.amountClp, 0);
 ---
 
 <TallerLayout title={`Gastos — ${PLATFORM.name}`} description="Gastos del taller." path={PATH} user={user}>
@@ -179,7 +184,7 @@ const total = rows.filter((row) => !row.voidedAt).reduce((sum, row) => sum + row
               <td>{PAYMENT_METHOD_LABELS[row.method as keyof typeof PAYMENT_METHOD_LABELS] ?? row.method}</td>
               <td class="mono">{formatClp(row.amountClp)}</td>
               <td>{row.voidedAt ? <span class="status status--anulada">Anulado</span> : <span class="status">Vigente</span>}</td>
-              <td>{row.voidedAt ? "—" : <form method="post" class="stack expense-void" action={`${PATH}?${new URLSearchParams({ desde: rangeValues.from, hasta: rangeValues.to })}`}>
+              <td>{row.voidedAt ? "—" : <form method="post" class="stack expense-void" action={voidAction}>
                 <input type="hidden" name="action" value="void" />
                 <input type="hidden" name="expenseId" value={row.id} />
                 <div class="field">
@@ -193,6 +198,7 @@ const total = rows.filter((row) => !row.voidedAt).reduce((sum, row) => sum + row
           </tbody>
         </table>
       </div>
+      <Pager info={info} path={PATH} params={rangeParams} label="Páginas de gastos" />
     </Card>
   </div>
 </TallerLayout>

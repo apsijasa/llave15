@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, inArray, isNull, notInArray, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, notInArray, or } from "drizzle-orm";
+import type { PageWindow } from "../../lib/pagination.ts";
 import { z } from "zod";
 import type { SessionUser } from "../auth/admin-auth.ts";
 import { can } from "../auth/permissions.ts";
@@ -9,6 +10,7 @@ import { users } from "../db/schema.ts";
 import { recordAudit } from "./audit.ts";
 import type { AuditAction } from "./audit.ts";
 import { getOrderHeader, recordStatusChange } from "./orders.ts";
+import { emptyPage, fetchPage } from "./paging.ts";
 import {
   isManualTransition,
   normalizeOrderStatus,
@@ -144,13 +146,10 @@ export async function orderDetail(db: AppDb, actor: SessionUser, id: string) {
   } as const;
 }
 
-export async function listOrders(
-  db: AppDb,
-  actor: SessionUser,
-  input: z.infer<typeof orderScopeSchema>,
-) {
-  const parsed = orderScopeSchema.safeParse(input);
-  if (!parsed.success) return [];
+type OrderScope = z.infer<typeof orderScopeSchema>["scope"];
+
+/** Filtro común de la lista y de su conteo: sucursal, vigentes, alcance y acceso del mecánico. */
+function orderListFilter(actor: SessionUser, scope: OrderScope) {
   const mechanicAccess = or(
     eq(workOrders.assignedMechanicId, actor.id),
     and(
@@ -158,7 +157,24 @@ export async function listOrders(
       inArray(workOrders.status, withLegacyStatuses(MECHANIC_UNASSIGNED_ACCESS_STATUSES)),
     ),
   );
-  const rows = await db
+  return and(
+    eq(workOrders.branchId, actor.branchId),
+    isNull(workOrders.voidedAt),
+    scope === "open"
+      ? notInArray(workOrders.status, withLegacyStatuses(TERMINAL_STATUSES))
+      : undefined,
+    scope === "mine" ? eq(workOrders.assignedMechanicId, actor.id) : undefined,
+    actor.role === "mechanic" ? mechanicAccess : undefined,
+  );
+}
+
+async function orderListRows(
+  db: AppDb,
+  actor: SessionUser,
+  scope: OrderScope,
+  window?: PageWindow,
+) {
+  const query = db
     .select({
       order: workOrders,
       customerName: customers.name,
@@ -171,22 +187,46 @@ export async function listOrders(
       and(eq(customers.id, workOrders.customerId), eq(customers.branchId, actor.branchId)),
     )
     .innerJoin(bikes, and(eq(bikes.id, workOrders.bikeId), eq(bikes.branchId, actor.branchId)))
-    .where(
-      and(
-        eq(workOrders.branchId, actor.branchId),
-        isNull(workOrders.voidedAt),
-        parsed.data.scope === "open"
-          ? notInArray(workOrders.status, withLegacyStatuses(TERMINAL_STATUSES))
-          : undefined,
-        parsed.data.scope === "mine" ? eq(workOrders.assignedMechanicId, actor.id) : undefined,
-        actor.role === "mechanic" ? mechanicAccess : undefined,
-      ),
-    )
+    .where(orderListFilter(actor, scope))
     .orderBy(desc(workOrders.number));
+  const rows = await (window ? query.limit(window.limit).offset(window.offset) : query);
   return rows.map((row) => ({
     ...row,
     order: { ...row.order, status: normalizeOrderStatus(row.order.status) },
   }));
+}
+
+export async function listOrders(
+  db: AppDb,
+  actor: SessionUser,
+  input: z.infer<typeof orderScopeSchema>,
+) {
+  const parsed = orderScopeSchema.safeParse(input);
+  if (!parsed.success) return [];
+  return orderListRows(db, actor, parsed.data.scope);
+}
+
+/** La misma lista de `listOrders`, de a una página, con el total para la navegación. */
+export async function listOrdersPage(
+  db: AppDb,
+  actor: SessionUser,
+  input: z.infer<typeof orderScopeSchema>,
+  page: number,
+) {
+  const parsed = orderScopeSchema.safeParse(input);
+  if (!parsed.success) return emptyPage<Awaited<ReturnType<typeof orderListRows>>[number]>();
+  const { scope } = parsed.data;
+  return fetchPage(
+    page,
+    async () => {
+      const [row] = await db
+        .select({ total: count() })
+        .from(workOrders)
+        .where(orderListFilter(actor, scope));
+      return row?.total ?? 0;
+    },
+    (window) => orderListRows(db, actor, scope, window),
+  );
 }
 
 export async function changeOrderStatus(

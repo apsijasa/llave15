@@ -322,4 +322,9 @@ export async function createSale(db: AppDb, actor: SessionUser, input: unknown, 
   }
 }
 
-export { formatSaleNumber, listCustomerSales, listSales } from "./sale-queries.ts";
+export {
+  formatSaleNumber,
+  listCustomerSales,
+  listSales,
+  listSalesPage,
+} from "./sale-queries.ts";

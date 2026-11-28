@@ -1,6 +1,7 @@
-import { and, desc, eq, gte, lte } from "drizzle-orm";
+import { and, count, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { DateTime } from "luxon";
 import { z } from "zod";
+import type { PageWindow } from "../../lib/pagination.ts";
 import type { SessionUser } from "../auth/admin-auth.ts";
 import { can } from "../auth/permissions.ts";
 import type { AppDb } from "../db/client.ts";
@@ -9,6 +10,7 @@ import { suppliers } from "../db/schema-inventory.ts";
 import { recordAudit } from "./audit.ts";
 import type { AuditAction } from "./audit.ts";
 import { recordCashMovement, requireOpenCashSession, voidCashMovementFor } from "./cash.ts";
+import { emptyPage, fetchPage } from "./paging.ts";
 import { EXPENSE_CATEGORIES, EXPENSE_METHODS, TAX_DOC_TYPES } from "./rules.ts";
 
 export const expenseFormSchema = z.strictObject({
@@ -153,28 +155,73 @@ export async function voidExpense(
   });
 }
 
-export async function listExpenses(
+type ExpenseRange = { from: string; to: string };
+
+/** Filtro por sucursal y rango de fechas; `null` si el rol no ve gastos o el rango no vale. */
+function expenseRangeFilter(actor: SessionUser, range: ExpenseRange) {
+  if (!can(actor.role, "expenses.record")) return null;
+  const parsed = rangeSchema.safeParse(range);
+  if (!parsed.success) return null;
+  return and(
+    eq(expenses.branchId, actor.branchId),
+    gte(expenses.expenseDate, parsed.data.from),
+    lte(expenses.expenseDate, parsed.data.to),
+  );
+}
+
+async function expenseRows(
   db: AppDb,
   actor: SessionUser,
-  range: { from: string; to: string },
+  filter: ReturnType<typeof and>,
+  window?: PageWindow,
 ) {
-  if (!can(actor.role, "expenses.record")) return [];
-  const parsed = rangeSchema.safeParse(range);
-  if (!parsed.success) return [];
-  return db
+  const query = db
     .select({ expense: expenses, supplierName: suppliers.name })
     .from(expenses)
     .leftJoin(
       suppliers,
       and(eq(suppliers.id, expenses.supplierId), eq(suppliers.branchId, actor.branchId)),
     )
-    .where(
-      and(
-        eq(expenses.branchId, actor.branchId),
-        gte(expenses.expenseDate, parsed.data.from),
-        lte(expenses.expenseDate, parsed.data.to),
-      ),
-    )
-    .orderBy(desc(expenses.expenseDate), desc(expenses.createdAt))
-    .then((rows) => rows.map(({ expense, supplierName }) => ({ ...expense, supplierName })));
+    .where(filter)
+    .orderBy(desc(expenses.expenseDate), desc(expenses.createdAt), desc(expenses.id));
+  const rows = await (window ? query.limit(window.limit).offset(window.offset) : query);
+  return rows.map(({ expense, supplierName }) => ({ ...expense, supplierName }));
+}
+
+export async function listExpenses(db: AppDb, actor: SessionUser, range: ExpenseRange) {
+  const filter = expenseRangeFilter(actor, range);
+  return filter ? expenseRows(db, actor, filter) : [];
+}
+
+/**
+ * La misma lista de `listExpenses`, de a una página. `activeTotalClp` suma los gastos vigentes
+ * de todo el período, no solo los de la página.
+ */
+export async function listExpensesPage(
+  db: AppDb,
+  actor: SessionUser,
+  range: ExpenseRange,
+  page: number,
+) {
+  const filter = expenseRangeFilter(actor, range);
+  if (!filter) {
+    return { ...emptyPage<Awaited<ReturnType<typeof expenseRows>>[number]>(), activeTotalClp: 0 };
+  }
+  let activeTotalClp = 0;
+  const paged = await fetchPage(
+    page,
+    async () => {
+      const [row] = await db
+        .select({
+          total: count(),
+          active: sql<string>`coalesce(sum(${expenses.amountClp}) filter (where ${expenses.voidedAt} is null), 0)`,
+        })
+        .from(expenses)
+        .where(filter);
+      activeTotalClp = Number(row?.active ?? 0);
+      return row?.total ?? 0;
+    },
+    (window) => expenseRows(db, actor, filter, window),
+  );
+  return { ...paged, activeTotalClp };
 }
