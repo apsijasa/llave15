@@ -65,6 +65,7 @@ export type AuditAction =
   | "cash.closed"
   | "cash.refund"
   | "costing.profile_saved"
+  | "income_goal.saved"
   | "expense.recorded"
   | "expense.voided"
   | "proposal.created"

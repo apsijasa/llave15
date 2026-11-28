@@ -2,6 +2,9 @@
 import { TIMEZONE } from "../../lib/time.ts";
 import { PLATFORM } from "../../lib/platform.ts";
 import { DateTime } from "luxon";
+import IncomeGoal from "../../components/taller/indicators/IncomeGoal.astro";
+import { incomeGoalProgress } from "../../server/taller/income-goals.ts";
+import { incomeGoalView } from "../../server/taller/income-goal-view.ts";
 import Card from "../../components/taller/Card.astro";
 import SectionHeader from "../../components/taller/indicators/SectionHeader.astro";
 import KpiTile from "../../components/taller/indicators/KpiTile.astro";
@@ -57,11 +60,12 @@ const parsed = indicatorsRangeSchema.safeParse({
 });
 if (!parsed.success) Astro.response.status = 422;
 const range = parsed.success ? parsed.data : defaults;
-const [indicators, finance, dashboard, profile] = await Promise.all([
+const [indicators, finance, dashboard, profile, goal] = await Promise.all([
   workshopIndicators(db, user, range, now),
   financeIndicators(db, user, range, now),
   dashboardIndicators(db, user, range, now),
   profileForBranch(db, user.branchId),
+  incomeGoalProgress(db, user, now),
 ]);
 if (!indicators || !finance || !dashboard) return forbiddenResponse();
 const view = dashboardView(indicators, finance, dashboard);
@@ -238,6 +242,7 @@ function financeSections(data: FinanceIndicators) {
       <div class="panel-kpis">{view.overview.primary.map((tile) => <KpiTile {...tile} />)}</div>
       <div class="panel-kpis panel-secondary">{view.overview.secondary.map((tile) => <KpiTile {...tile} />)}</div>
     </section>
+    {goal && <IncomeGoal view={incomeGoalView(goal, can(user.role, "shop.manage"))} />}
     <section aria-labelledby="reading-title">
       <SectionHeader id="reading-title" eyebrow="Lectura financiera" title="Cómo se movió el dinero" subtitle="Evolución, resultado y origen de los ingresos." />
       <div class="panel-grid">

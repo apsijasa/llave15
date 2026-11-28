@@ -1,4 +1,7 @@
 ---
+import { DateTime } from "luxon";
+import { TIMEZONE } from "../../lib/time.ts";
+import { myIncomeGoal, setIncomeGoal } from "../../server/taller/income-goals.ts";
 import Card from "../../components/taller/Card.astro";
 import PageHeader from "../../components/taller/PageHeader.astro";
 import TallerLayout from "../../layouts/TallerLayout.astro";
@@ -29,6 +32,8 @@ const PATH = "/taller/mi-taller";
 let fields: FieldErrors = {};
 let posted: Record<string, string> | null = null;
 let logoError: string | null = null;
+let goalError: string | null = null;
+let goalPosted: string | null = null;
 if (Astro.request.method === "POST") {
   if (!isAllowedOrigin(Astro.request)) return forbiddenResponse();
   const form = await Astro.request.formData();
@@ -48,6 +53,13 @@ if (Astro.request.method === "POST") {
     if (result.code === "forbidden") return forbiddenResponse();
     logoError = "Sube un JPG o PNG de hasta 2 MB.";
     Astro.response.status = 422;
+  } else if (form.get("accion") === "meta") {
+    goalPosted = String(form.get("amount") ?? "");
+    const result = await setIncomeGoal(db, user, { amount: goalPosted }, now);
+    if (result.ok) return Astro.redirect(`${PATH}?hecho=meta`, 303);
+    if (result.code === "forbidden") return forbiddenResponse();
+    goalError = result.fields.amount;
+    Astro.response.status = 422;
   } else {
     const result = await updateMyShop(db, user, shopSettingsFromForm(form), now);
     if (result.ok) return Astro.redirect(`${PATH}?hecho=guardar`, 303);
@@ -61,6 +73,12 @@ if (Astro.request.method === "POST") {
 
 const shop = await myShop(db, user);
 if (!shop) return forbiddenResponse();
+const goal = await myIncomeGoal(db, user, now);
+const goalAmount = goalPosted ?? (goal?.amountClp ?? 0).toLocaleString("es-CL");
+const goalSince =
+  goal?.amountClp && goal.sinceMonth
+    ? DateTime.fromISO(goal.sinceMonth, { zone: TIMEZONE }).setLocale("es-CL").toFormat("MMMM yyyy")
+    : null;
 const DAYS = [
   ["1", "Lunes"],
   ["2", "Martes"],
@@ -131,7 +149,13 @@ const BOOKING = [
 ] as const;
 const done = Astro.url.searchParams.get("hecho");
 const notice =
-  done === "guardar" ? "Cambios guardados." : done === "logo" ? "Logo actualizado." : null;
+  done === "meta"
+    ? "Meta guardada."
+    : done === "guardar"
+      ? "Cambios guardados."
+      : done === "logo"
+        ? "Logo actualizado."
+        : null;
 ---
 
 <TallerLayout title={`Mi taller — ${PLATFORM.name}`} description="Datos, horarios y retiro del taller." path={PATH} user={user}>
@@ -191,6 +215,21 @@ const notice =
       </Card>
       <p><button type="submit" class="btn">Guardar cambios</button></p>
     </form>
+    <section id="meta">
+      <Card title="Meta de ingreso">
+        <form method="post" action={PATH} class="stack">
+          <input type="hidden" name="accion" value="meta" />
+          <div class="field">
+            <label for="goal-amount">Meta mensual de ingreso (CLP)</label>
+            <input id="goal-amount" name="amount" inputmode="numeric" value={goalAmount} aria-invalid={Boolean(goalError)} aria-describedby={goalError ? "goal-help goal-error" : "goal-help"} />
+            <p id="goal-help" class="muted">Se compara con los ingresos del panel (todos los pagos del mes). Rige desde este mes y se repite hasta que la cambies. Escribe 0 para no usar meta.</p>
+            {goalError && <p id="goal-error" class="field-error">{goalError}</p>}
+          </div>
+          {goalSince && <p>Vigente desde {goalSince}</p>}
+          <p><button type="submit" class="btn">Guardar meta</button></p>
+        </form>
+      </Card>
+    </section>
     <Card title="Logo">
       <form method="post" action={PATH} enctype="multipart/form-data">
         <input type="hidden" name="accion" value="logo" />

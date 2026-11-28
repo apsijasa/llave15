@@ -153,6 +153,8 @@ Dueño y administrador ven en **Indicadores** los ingresos por medio de pago, la
 
 Desde la Etapa C la pantalla es un panel: cuatro señales comparadas con el período anterior (ingresos, ticket promedio, trabajos abiertos y balance neto), evolución diaria de ingresos y gastos, mix de ingresos, servicios y estados que concentran la carga, antigüedad de los trabajos abiertos, embudos de adicionales y de agenda, recurrencia de clientes, cobertura de checklist, inventario y calidad del registro de pagos. Las tablas de siempre quedan al pie como detalle.
 
+La sección **Cómo va el mes** muestra siempre el mes en curso: meta mensual, ingresos a la fecha, avance, proyección al cierre por días de atención sin feriados y ritmo necesario por día hábil restante, junto al historial de los seis meses completos anteriores con meta. Solo el dueño fija la **Meta de ingreso** en **Mi taller**; se repite hasta cambiarla y 0 la desactiva. Administración puede ver el avance. No cambia el rango ni los CSV del panel.
+
 La tarjeta **Descargar reportes** entrega tres CSV para Excel: **Ingresos y egresos**, **Resumen del período** y **Por mecánico**, con el rango vigente del panel. Se descargan desde `GET /taller/indicadores/<reporte>.csv?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` (`ingresos-egresos`, `resumen`, `mecanicos`). No incluyen datos personales de clientes ni texto libre; comisión y neto de cada pago solo salen con `costs.view`.
 
 ### Calculadora de costos

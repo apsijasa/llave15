@@ -1,0 +1,53 @@
+---
+import Card from "../Card.astro";
+import SectionHeader from "./SectionHeader.astro";
+interface Props {
+  view: {
+    hasGoal: boolean;
+    canManage: boolean;
+    statusLabel: string;
+    statusClass: string;
+    facts: { label: string; value: string }[];
+    barPct: number;
+    expectedPct: number;
+    barLabel: string;
+    expectedLabel: string;
+    dateLabel: string;
+    history: { month: string; goal: string; income: string; progress: string }[];
+  };
+}
+const { view } = Astro.props;
+---
+<section aria-labelledby="income-goal-title" class="income-goal">
+  <SectionHeader id="income-goal-title" eyebrow="Meta del mes" title="Cómo va el mes" subtitle="Siempre el mes en curso, sin importar el rango elegido." />
+  <Card>
+    {view.hasGoal ? <>
+      <p><span class={view.statusClass}>{view.statusLabel}</span></p>
+      <dl class="panel-facts">{view.facts.map(fact => <div><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>
+      <svg role="img" aria-label={view.barLabel} viewBox="0 0 100 8" width="100%" height="32" preserveAspectRatio="none">
+        <rect class="goal-track" x="0" y="1" width="100" height="6" />
+        <rect class="goal-fill" x="0" y="1" width={view.barPct} height="6" />
+        <line class="goal-marker" x1={view.expectedPct} x2={view.expectedPct} y1="0" y2="8" />
+      </svg>
+      <p>{view.expectedLabel}</p>
+      <p class="muted">{view.dateLabel}</p>
+    </> : <>
+      <p>Aún no hay meta para este mes.</p>
+      {view.canManage && <p><a class="btn ghost" href="/taller/mi-taller#meta">Fijar meta en Mi taller</a></p>}
+    </>}
+    {view.history.length > 0 && <div class="table-scroll"><table class="dense">
+      <caption>Últimos meses</caption>
+      <thead><tr><th scope="col">Mes</th><th scope="col">Meta</th><th scope="col">Ingresos</th><th scope="col">Cumplimiento</th></tr></thead>
+      <tbody>{view.history.map(row => <tr><th scope="row">{row.month}</th><td>{row.goal}</td><td>{row.income}</td><td>{row.progress}</td></tr>)}</tbody>
+    </table></div>}
+  </Card>
+</section>
+<style is:global>
+  .taller .income-goal { min-width: 0; font-variant-numeric: tabular-nums; }
+  .taller .income-goal svg { display: block; overflow: visible; }
+  .taller .income-goal .goal-track { fill: var(--hatch); }
+  .taller .income-goal .goal-fill { fill: var(--ink); }
+  .taller .income-goal .goal-marker { stroke: var(--ink-2); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+  .taller .income-goal .table-scroll { overflow-x: auto; }
+  .taller .income-goal th, .taller .income-goal td { overflow-wrap: anywhere; }
+</style>
