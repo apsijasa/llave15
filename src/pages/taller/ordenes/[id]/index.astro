@@ -20,6 +20,7 @@ import { profileForBranch } from "../../../../server/shops/profile.ts";
 import { whatsappShareLink } from "../../../../server/taller/approvals.ts";
 import { deliveryDateSchema } from "../../../../server/taller/delivery-date.ts";
 import { changeDeliveryDate } from "../../../../server/taller/delivery-notice.ts";
+import { estimateForOrder } from "../../../../server/taller/estimate-convert.ts";
 import { formatOrderNumber, openWarrantyOrder } from "../../../../server/taller/orders.ts";
 import { lastQuote, sendQuote } from "../../../../server/taller/quotes.ts";
 import {
@@ -186,6 +187,7 @@ if (!detail.ok) {
 }
 const { order, customer, bike, history, warrantyOfNumber, mechanicName } = detail;
 const number = formatOrderNumber(order.number);
+const estimate = await estimateForOrder(db, user, order.id);
 // Las mismas condiciones que revisa changeOrderStatus, para no ofrecer un paso que el servidor rechaza.
 const receptionPending = order.status === "creado" && order.receivedAt === null;
 const balancePending = order.paidClp !== order.totalClp;
@@ -269,6 +271,7 @@ const trackingText = tracking.ok
     <PageHeader title={number} status={{ status: order.status, label: statusLabel(order.status) }}>
       {warrantyOfNumber !== null && <span class="status" slot="actions">Garantía de {formatOrderNumber(warrantyOfNumber)}</span>}
     </PageHeader>
+    {estimate && <p><a href={`/taller/cotizaciones/${estimate.id}`}>Desde la cotización {estimate.number}</a></p>}
     <OrderTabs orderId={order.id} active="" tabs={tabs} />
     {Astro.url.searchParams.get("hecho") === "guardado" && <p role="status">Cambios guardados.</p>}
     {Astro.url.searchParams.get("hecho") === "cotizacion" && <p role="status">Cotización enviada.</p>}

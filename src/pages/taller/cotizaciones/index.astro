@@ -1,0 +1,96 @@
+---
+import { DateTime } from "luxon";
+import { z } from "zod";
+import Card from "../../../components/taller/Card.astro";
+import PageHeader from "../../../components/taller/PageHeader.astro";
+import Pager from "../../../components/taller/Pager.astro";
+import TallerLayout from "../../../layouts/TallerLayout.astro";
+import { pageInfo, parsePage, PAGE_PARAM } from "../../../lib/pagination.ts";
+import { PLATFORM } from "../../../lib/platform.ts";
+import { TIMEZONE } from "../../../lib/time.ts";
+import { loginRedirect, requireAdmin, SESSION_COOKIE } from "../../../server/auth/admin-auth.ts";
+import { can, forbiddenResponse } from "../../../server/auth/permissions.ts";
+import { getDb } from "../../../server/db/client.ts";
+import { formatClp } from "../../../server/email/templates.ts";
+import { listEstimates } from "../../../server/taller/estimates.ts";
+import { ESTIMATE_STATUS_LABELS } from "../../../server/taller/rules.ts";
+
+export const prerender = false;
+const PATH = "/taller/cotizaciones";
+const db = getDb();
+const now = new Date();
+const user = await requireAdmin(db, Astro.cookies.get(SESSION_COOKIE)?.value, now);
+if (!user)
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: loginRedirect(Astro.url.pathname + Astro.url.search),
+      "cache-control": "no-store",
+    },
+  });
+if (!can(user.role, "estimates.manage")) return forbiddenResponse();
+Astro.response.headers.set("cache-control", "no-store");
+Astro.response.headers.set("referrer-policy", "same-origin");
+if (Astro.request.method !== "GET")
+  return new Response(null, {
+    status: 405,
+    headers: { Allow: "GET", "cache-control": "no-store" },
+  });
+const status = z
+  .enum(["vigente", "vencida", "convertida", "anulada", "todas"])
+  .safeParse(Astro.url.searchParams.get("estado") ?? "vigente");
+if (!status.success) Astro.response.status = 422;
+const page = parsePage(Astro.url.searchParams.get(PAGE_PARAM));
+const paged = status.success
+  ? await listEstimates(db, user, { status: status.data, page }, now)
+  : null;
+const { info } = paged ?? { info: pageInfo(0, 1) };
+const rows = (paged?.rows ?? []).map((row) => ({
+  ...row,
+  displayStatus: z.enum(["vigente", "vencida", "convertida", "anulada"]).parse(row.displayStatus),
+}));
+const filters = {
+  vigente: "Vigentes",
+  vencida: "Vencidas",
+  convertida: "Convertidas",
+  anulada: "Anuladas",
+  todas: "Todas",
+};
+const statusClasses = {
+  vigente: "activo",
+  vencida: "en_pausa",
+  convertida: "entregada",
+  anulada: "anulada",
+};
+---
+
+<TallerLayout title={`Cotizaciones — ${PLATFORM.name}`} description="Cotizaciones sin orden del taller." path={PATH} user={user}>
+  <div class="stack estimate-list">
+    <PageHeader title="Cotizaciones"><a slot="actions" class="btn" href={`${PATH}/nueva`}>Nueva cotización</a></PageHeader>
+    <nav class="estimate-filters" aria-label="Estado de cotizaciones">
+      {Object.entries(filters).map(([value, label]) => <a class="btn ghost" href={`${PATH}?estado=${value}`} aria-current={status.success && status.data === value ? "page" : undefined}>{label}</a>)}
+    </nav>
+    {!status.success && <p role="alert">Selecciona un estado de cotización válido.</p>}
+    <Card>
+      <div class="scroll-x"><table class="dense">
+        <caption>Cotizaciones del taller</caption>
+        <thead><tr><th scope="col">Número</th><th scope="col">Fecha</th><th scope="col">Cliente</th><th scope="col">Total</th><th scope="col">Válida hasta</th><th scope="col">Estado</th></tr></thead>
+        <tbody>{rows.map((row) => <tr>
+          <td><a class="estimate-link" href={`${PATH}/${row.id}`}>{row.number}</a></td>
+          <td>{DateTime.fromJSDate(row.createdAt, { zone: TIMEZONE }).toFormat("dd/MM/yyyy")}</td>
+          <td>{row.customerName}</td><td class="mono">{formatClp(row.totalClp)}</td>
+          <td>{DateTime.fromISO(row.validUntil).toFormat("dd/MM/yyyy")}</td>
+          <td><span class={`status status--${statusClasses[row.displayStatus]}`}>{ESTIMATE_STATUS_LABELS[row.displayStatus]}</span></td>
+        </tr>)}</tbody>
+      </table></div>
+      {rows.length === 0 && <p class="muted">No hay cotizaciones con este filtro.</p>}
+      <Pager info={info} path={PATH} params={{ estado: status.success ? status.data : "vigente" }} label="Páginas de cotizaciones" />
+    </Card>
+  </div>
+</TallerLayout>
+
+<style is:global>
+  .taller .estimate-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .taller .estimate-link { display: inline-flex; align-items: center; min-height: 48px; }
+  .taller .estimate-list .dense { font-variant-numeric: tabular-nums; }
+</style>

@@ -12,6 +12,8 @@ import { loginRedirect, requireAdmin, SESSION_COOKIE } from "../../../server/aut
 import { can, forbiddenResponse } from "../../../server/auth/permissions.ts";
 import { getDb } from "../../../server/db/client.ts";
 import { listBikesOfCustomer } from "../../../server/taller/bikes.ts";
+import { getEstimate } from "../../../server/taller/estimates.ts";
+import { prefillFromEstimate } from "../../../server/taller/estimate-convert.ts";
 import { getCustomer } from "../../../server/taller/customers.ts";
 import {
   prefillFromBooking,
@@ -41,25 +43,69 @@ const fieldErrors: Record<string, string> = {};
 let error = "";
 let existing: { id: string; name: string } | null = null;
 
+const selection = z
+  .object({
+    cotizacion: z.uuid().nullable(),
+    reserva: z.uuid().nullable(),
+    cliente: z.uuid().nullable(),
+  })
+  .safeParse({
+    cotizacion: Astro.url.searchParams.get("cotizacion"),
+    reserva: Astro.url.searchParams.get("reserva"),
+    cliente: Astro.url.searchParams.get("cliente"),
+  });
+if (!selection.success)
+  return new Response("Reserva o cliente no encontrado.", {
+    status: 404,
+    headers: { "cache-control": "no-store" },
+  });
+const { reserva: bookingId, cotizacion: estimateId } = selection.data;
+if (estimateId && !can(user.role, "estimates.manage")) return forbiddenResponse();
+const estimateDetail = estimateId ? await getEstimate(db, user, estimateId, now) : null;
+if (estimateId && !estimateDetail)
+  return new Response("Cotización no encontrada.", {
+    status: 404,
+    headers: { "cache-control": "no-store" },
+  });
+const estimateData = estimateId ? await prefillFromEstimate(db, user, estimateId, now) : null;
+const selectedCustomerId = estimateData?.customerId ?? selection.data.cliente;
+const bookingData = bookingId ? await prefillFromBooking(db, user, bookingId) : null;
+if (bookingId && !bookingData)
+  return new Response("Reserva no encontrada.", {
+    status: 404,
+    headers: { "cache-control": "no-store" },
+  });
+const selectedCustomer = selectedCustomerId
+  ? await getCustomer(db, user, selectedCustomerId)
+  : null;
+if (selectedCustomerId && !selectedCustomer)
+  return new Response("Cliente no encontrado.", {
+    status: 404,
+    headers: { "cache-control": "no-store" },
+  });
+
 if (Astro.request.method === "POST") {
   if (!isAllowedOrigin(Astro.request)) return forbiddenResponse();
   if (!can(user.role, "reception.perform")) return forbiddenResponse();
   const form = await Astro.request.formData();
   submitted = Object.fromEntries([...form].map(([key, value]) => [key, String(value)]));
+  if (submitted.estimateId && !can(user.role, "estimates.manage")) return forbiddenResponse();
   // Elegir la bici es explícito: `nueva` crea una, un id usa esa, y vacío es "todavía nadie eligió".
   const chosenBike = submitted.bikeId && submitted.bikeId !== "nueva" ? submitted.bikeId : null;
   const missingBikeChoice = submitted.bikesOffered === "1" && !submitted.bikeId;
   const parsed = startReceptionSchema.safeParse({
+    estimateId: submitted.estimateId || null,
     bookingId: submitted.bookingId || null,
-    customerId: submitted.customerId || null,
-    customer: submitted.customerId
-      ? undefined
-      : {
-          name: submitted.name,
-          phoneE164: submitted.phoneE164,
-          email: submitted.email,
-          rut: submitted.rut,
-        },
+    customerId: estimateData?.customerId ?? (submitted.customerId || null),
+    customer:
+      estimateData || submitted.customerId
+        ? undefined
+        : {
+            name: submitted.name,
+            phoneE164: submitted.phoneE164,
+            email: submitted.email,
+            rut: submitted.rut,
+          },
     bikeId: chosenBike,
     bike: chosenBike
       ? undefined
@@ -94,45 +140,23 @@ if (Astro.request.method === "POST") {
       existing = result.existing;
       error = existing ? `Ya existe: ${existing.name}` : "Ese RUT ya está registrado.";
     } else {
+      const estimateErrors: Record<string, string> = {
+        estimate_unavailable: "La cotización ya no está vigente.",
+        pricing_mode_changed: "Cambió el régimen de precios del taller; rehaz la cotización.",
+        product_unavailable: "Un producto de la cotización ya no está disponible.",
+        out_of_stock: "Falta stock de un producto de la cotización.",
+      };
       error =
-        result.code === "booking_taken"
+        estimateErrors[result.code] ??
+        (result.code === "booking_taken"
           ? "La reserva ya tiene una orden o no está disponible. Revisa la agenda."
           : result.code === "not_found"
             ? "No se encontró el cliente o la bicicleta en tu sucursal."
-            : "Revisa los datos para iniciar la recepción.";
+            : "Revisa los datos para iniciar la recepción.");
     }
   }
 }
 
-const selection = z
-  .object({
-    reserva: z.uuid().nullable(),
-    cliente: z.uuid().nullable(),
-  })
-  .safeParse({
-    reserva: Astro.url.searchParams.get("reserva"),
-    cliente: Astro.url.searchParams.get("cliente"),
-  });
-if (!selection.success)
-  return new Response("Reserva o cliente no encontrado.", {
-    status: 404,
-    headers: { "cache-control": "no-store" },
-  });
-const { reserva: bookingId, cliente: selectedCustomerId } = selection.data;
-const bookingData = bookingId ? await prefillFromBooking(db, user, bookingId) : null;
-if (bookingId && !bookingData)
-  return new Response("Reserva no encontrada.", {
-    status: 404,
-    headers: { "cache-control": "no-store" },
-  });
-const selectedCustomer = selectedCustomerId
-  ? await getCustomer(db, user, selectedCustomerId)
-  : null;
-if (selectedCustomerId && !selectedCustomer)
-  return new Response("Cliente no encontrado.", {
-    status: 404,
-    headers: { "cache-control": "no-store" },
-  });
 const customer = selectedCustomer ?? bookingData?.existingCustomer ?? null;
 const bikes = selectedCustomer
   ? await listBikesOfCustomer(db, user, selectedCustomer.id)
@@ -144,7 +168,8 @@ const values: Record<string, string> = {
   rut: "",
   brand: bookingData?.prefill.brand ?? "",
   model: bookingData?.prefill.model ?? "",
-  requestedService: bookingData?.prefill.requestedService ?? "",
+  requestedService: estimateData?.requestedService ?? bookingData?.prefill.requestedService ?? "",
+  bikeType: estimateData?.bikeType ?? "",
   bikeId: "",
   ...submitted,
 };
@@ -192,6 +217,8 @@ const bikeFields = [
   <div class="stack">
     <PageHeader title="Nueva recepción" />
     <ReceptionSteps current={1} />
+    {estimateData && <p role="status">Desde la cotización {estimateData.number}: sus líneas pasan a la orden con los mismos precios.</p>}
+    {estimateId && !estimateData && <p role="status">La cotización ya no está vigente.</p>}
     {bookingData && (
       <Card label="Resumen de la reserva" title="Reserva">
         <p>{bookingData.booking.customerName} · {bookingData.booking.bike}</p>
@@ -199,7 +226,7 @@ const bikeFields = [
         <p>{bookingData.prefill.requestedService}</p>
       </Card>
     )}
-    <Card><form method="get" action={PATH}>
+    {!estimateData && <Card><form method="get" action={PATH}>
       {bookingId && <input type="hidden" name="reserva" value={bookingId} />}
       <div class="fields">
         <div class="field">
@@ -208,7 +235,7 @@ const bikeFields = [
         </div>
       </div>
       <button type="submit" class="btn ghost">Buscar cliente</button>
-    </form></Card>
+    </form></Card>}
     {q && (
       <Card label="Resultados de clientes">
         {results.customers.map((hit) => <p><a href={customerLink(hit.id)}>{hit.name}</a></p>)}
@@ -222,6 +249,7 @@ const bikeFields = [
       </div>
     )}
     <form method="post" action={PATH + Astro.url.search} class="stack">
+      {estimateData && <input type="hidden" name="estimateId" value={estimateData.estimateId} />}
       <input type="hidden" name="bookingId" value={bookingId ?? ""} />
       <input type="hidden" name="customerId" value={customer?.id ?? ""} />
       {customer ? (

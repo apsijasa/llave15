@@ -52,6 +52,8 @@ Orden de trabajo de la fase Llave 15: `blueprints/bike-garage/tasks.json` y `blu
 
 Hasta BG-46 rige el monocromo aprobado (`docs/design-preview.html`: radio 2px, botón primario `--ink` que invierte en hover, Michroma/Archivo/IBM Plex Mono, ningún hex nuevo). La identidad Llave 15 del manual de marca (`docs/marca/`, `blueprint.md` §7) entra solo en su paso y nunca antes: tokens en `:root.l15` de `src/styles/tokens.css` (solo claro) e Inter en BG-47; botones `--accent`, foco `--focus`, radios 8/12px y colores de estado en BG-48 (`src/styles/llave15.css`, bajo `.l15`); menú del personal en grafito con la firma y pie `<Taller> · Gestionado con Llave 15` en BG-49. Desde BG-47, hex solo en `src/styles/tokens.css` (y en `public/brand/llave15-*.svg`). Los estados conservan siempre su forma y su texto. La portada heredada (`Base.astro`) y `web/vector-bikes/` no cambian de diseño. Detalle en `.claude/rules/ui-design.md` y `taller-ui.md`.
 
+**Cotización (BG-D59).** `/taller/cotizaciones` → `createEstimate` → líneas con precio congelado → correo e imprimible → recepción con `estimateId` → `convertEstimateIntoOrder` en la misma transacción. No mueve stock hasta convertirse.
+
 ## Fronteras de importación
 
 | Capa | Puede importar | Nunca |

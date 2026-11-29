@@ -39,8 +39,8 @@ beforeEach(async () => {
       })),
     )
     .returning();
-  vectorCustomer = rows[0]!.id;
-  demoCustomer = rows[1]!.id;
+  vectorCustomer = required(rows[0]).id;
+  demoCustomer = required(rows[1]).id;
   const created = await createEstimate(
     test.db,
     shops.vector.owner,
@@ -133,3 +133,8 @@ it("no convierte la cotización ajena ni expone el vínculo de una orden ajena",
   expect(await estimateForOrder(test.db, shops.demo.owner, result.orderId)).toBeNull();
   expect((await test.db.select().from(estimates))[0]?.status).toBe("convertida");
 });
+
+function required<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error("Falta un valor requerido en la prueba.");
+  return value;
+}

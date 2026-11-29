@@ -44,7 +44,7 @@ beforeEach(async () => {
       email: "ana@example.test",
     })
     .returning();
-  customerId = customer!.id;
+  customerId = required(customer).id;
   const result = await createEstimate(
     test.db,
     shops.vector.owner,
@@ -335,3 +335,8 @@ it("producto neto conserva precio neto, régimen y stock", async () => {
   expect(detail?.lines[0]?.unitPriceClp).toBe(1000);
   expect((await test.db.select().from(products))[0]?.stockQty).toBe(0);
 });
+
+function required<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error("Falta un valor requerido en la prueba.");
+  return value;
+}

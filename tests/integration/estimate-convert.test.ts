@@ -38,7 +38,7 @@ beforeEach(async () => {
     .insert(customers)
     .values({ branchId: actor.branchId, name: "Ana Pérez", phoneE164: "+56912345678" })
     .returning();
-  customerId = customer!.id;
+  customerId = required(customer).id;
   const result = await createEstimate(test.db, actor, { customerId, bikeType: "gravel" }, NOW);
   if (!result.ok) throw new Error(result.code);
   estimateId = result.estimateId;
@@ -46,7 +46,7 @@ beforeEach(async () => {
     .insert(services)
     .values({ branchId: actor.branchId, name: "Mantención", estimatedMinutes: 30 })
     .returning();
-  serviceId = service!.id;
+  serviceId = required(service).id;
   await test.db
     .insert(servicePrices)
     .values({ branchId: actor.branchId, serviceId, bikeType: "gravel", priceClp: 5000 });
@@ -64,7 +64,7 @@ beforeEach(async () => {
       stockQty: 2,
     })
     .returning();
-  productId = product!.id;
+  productId = required(product).id;
   await addEstimateProduct(test.db, actor, estimateId, { productId, quantity: 2 }, NOW);
   await addEstimatePart(
     test.db,
@@ -150,8 +150,8 @@ it("convierte una sola vez, conserva precios, congela costo actual y descuenta s
 });
 it("prefill solo usa líneas vigentes y exige cliente existente al recibir", async () => {
   const actor = shops.vector.owner;
-  const detail = (await getEstimate(test.db, actor, estimateId, NOW))!;
-  const part = detail.lines.find((line) => line.description === "Piola libre")!;
+  const detail = required(await getEstimate(test.db, actor, estimateId, NOW));
+  const part = required(detail.lines.find((line) => line.description === "Piola libre"));
   await voidEstimateItem(test.db, actor, part.id, {}, NOW);
   const prefill = await prefillFromEstimate(test.db, actor, estimateId, NOW);
   expect(prefill).toEqual({
@@ -202,7 +202,10 @@ it("otro cliente revierte toda la recepción", async () => {
     .insert(customers)
     .values({ branchId: shops.vector.branch.id, name: "Otra clienta", phoneE164: "+56911112222" })
     .returning();
-  await expectRollback("estimate_unavailable", NOW, { ...input(), customerId: customer!.id });
+  await expectRollback("estimate_unavailable", NOW, {
+    ...input(),
+    customerId: required(customer).id,
+  });
 });
 it("régimen cambiado revierte toda la recepción", async () => {
   await test.db
@@ -273,3 +276,8 @@ it.each(["final", "neto"] as const)(
     ).toEqual(detail.lines.map((line) => line.unitPriceClp).sort());
   },
 );
+
+function required<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error("Falta un valor requerido en la prueba.");
+  return value;
+}

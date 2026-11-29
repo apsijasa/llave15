@@ -1,0 +1,169 @@
+---
+import { z } from "zod";
+import Card from "../../../components/taller/Card.astro";
+import PageHeader from "../../../components/taller/PageHeader.astro";
+import TallerLayout from "../../../layouts/TallerLayout.astro";
+import { PLATFORM } from "../../../lib/platform.ts";
+import { isAllowedOrigin } from "../../../server/api/handlers.ts";
+import { loginRedirect, requireAdmin, SESSION_COOKIE } from "../../../server/auth/admin-auth.ts";
+import { can, forbiddenResponse } from "../../../server/auth/permissions.ts";
+import { getDb } from "../../../server/db/client.ts";
+import { getCustomer } from "../../../server/taller/customers.ts";
+import { createEstimate, createEstimateSchema } from "../../../server/taller/estimates.ts";
+import { BIKE_TYPES, BIKE_TYPE_LABELS } from "../../../server/taller/rules.ts";
+import { searchQuerySchema, searchTaller } from "../../../server/taller/search.ts";
+
+export const prerender = false;
+const PATH = "/taller/cotizaciones/nueva";
+const db = getDb();
+const now = new Date();
+const user = await requireAdmin(db, Astro.cookies.get(SESSION_COOKIE)?.value, now);
+if (!user)
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: loginRedirect(Astro.url.pathname + Astro.url.search),
+      "cache-control": "no-store",
+    },
+  });
+if (!can(user.role, "estimates.manage")) return forbiddenResponse();
+Astro.response.headers.set("cache-control", "no-store");
+Astro.response.headers.set("referrer-policy", "same-origin");
+if (!["GET", "POST"].includes(Astro.request.method))
+  return new Response(null, {
+    status: 405,
+    headers: { Allow: "GET, POST", "cache-control": "no-store" },
+  });
+let values: Record<string, string> = { validityDays: "15" };
+const fieldErrors: Record<string, string> = {};
+let error = "";
+let existing: { id: string; name: string } | null = null;
+const selection = z.uuid().nullable().safeParse(Astro.url.searchParams.get("cliente"));
+if (!selection.success)
+  return new Response("Cliente no encontrado.", {
+    status: 404,
+    headers: { "cache-control": "no-store" },
+  });
+if (Astro.request.method === "POST") {
+  if (!isAllowedOrigin(Astro.request)) return forbiddenResponse();
+  values = Object.fromEntries(
+    [...(await Astro.request.formData())].map(([key, value]) => [key, String(value)]),
+  );
+  const parsed = createEstimateSchema.safeParse({
+    customerId: values.customerId || null,
+    customer: values.customerId
+      ? undefined
+      : { name: values.name, phoneE164: values.phoneE164, email: values.email, rut: values.rut },
+    bikeType: values.bikeType,
+    bikeLabel: values.bikeLabel ?? "",
+    validityDays: values.validityDays,
+    notes: values.notes ?? "",
+  });
+  if (!parsed.success) {
+    error = "Revisa los datos para crear la cotización.";
+    const messages: Record<string, string> = {
+      bikeType: "Selecciona un tipo de bicicleta.",
+      bikeLabel: "Usa hasta 120 caracteres.",
+      validityDays: "La validez debe ser un número entero entre 1 y 90 días.",
+      notes: "Las notas pueden tener hasta 1000 caracteres.",
+      customerId: "Selecciona un cliente válido.",
+    };
+    for (const issue of parsed.error.issues) {
+      const key = String(issue.path.at(-1) ?? "customerId");
+      fieldErrors[key] ??= messages[key] ?? issue.message;
+    }
+  } else {
+    const result = await createEstimate(db, user, parsed.data, now);
+    if (result.ok)
+      return new Response(null, {
+        status: 303,
+        headers: {
+          location: `/taller/cotizaciones/${result.estimateId}`,
+          "cache-control": "no-store",
+        },
+      });
+    if (result.code === "forbidden") return forbiddenResponse();
+    if (result.code === "duplicate") {
+      existing = result.existing;
+      error = existing ? `Ya existe: ${existing.name}` : "Ese RUT ya está registrado.";
+    } else
+      error =
+        result.code === "not_found"
+          ? "No se encontró el cliente en tu sucursal."
+          : "Revisa los datos para crear la cotización.";
+  }
+  Astro.response.status = 422;
+}
+const selectedId = z
+  .uuid()
+  .nullable()
+  .safeParse(values.customerId || selection.data);
+const customer =
+  selectedId.success && selectedId.data ? await getCustomer(db, user, selectedId.data) : null;
+if (selectedId.success && selectedId.data && !customer)
+  return new Response("Cliente no encontrado.", {
+    status: 404,
+    headers: { "cache-control": "no-store" },
+  });
+const q = Astro.url.searchParams.get("q") ?? "";
+const query = searchQuerySchema.safeParse(q);
+const results = query.success ? await searchTaller(db, user, query.data) : { customers: [] };
+const fields = [
+  { key: "name", label: "Nombre", type: "text", required: true, max: 120, autocomplete: "name" },
+  {
+    key: "phoneE164",
+    label: "Teléfono",
+    type: "tel",
+    required: true,
+    max: 30,
+    autocomplete: "tel",
+  },
+  {
+    key: "email",
+    label: "Correo",
+    type: "email",
+    required: false,
+    max: 254,
+    autocomplete: "email",
+  },
+  { key: "rut", label: "RUT", type: "text", required: false, max: 20, autocomplete: "off" },
+] as const;
+---
+
+<TallerLayout title={`Nueva cotización — ${PLATFORM.name}`} description="Cotizar para un cliente antes de recibir su bicicleta." path="/taller/cotizaciones" user={user}>
+  <div class="stack">
+    <PageHeader title="Nueva cotización" />
+    <Card><form method="get" action={PATH}>
+      <div class="field"><label for="customer-search">Nombre, teléfono o RUT</label><input id="customer-search" name="q" type="search" maxlength="80" value={q} /></div>
+      <button type="submit" class="btn ghost">Buscar cliente</button>
+    </form></Card>
+    {q && <Card label="Resultados de clientes">
+      {results.customers.map((hit) => <p><a class="btn ghost" href={`${PATH}?cliente=${hit.id}`}>{hit.name}</a></p>)}
+      {results.customers.length === 0 && <p class="muted">Sin resultados.</p>}
+    </Card>}
+    {error && <div role="alert"><p>{error}</p>{existing && <a class="btn ghost" href={`${PATH}?cliente=${existing.id}`}>Usar ficha existente</a>}</div>}
+    <form method="post" action={PATH + Astro.url.search} class="stack">
+      <input type="hidden" name="customerId" value={customer?.id ?? ""} />
+      {fieldErrors.customerId && <p class="field-error" role="alert">{fieldErrors.customerId}</p>}
+      {customer ? <Card title="Cliente"><p>{customer.name}</p></Card> : <Card title="Cliente nuevo"><div class="fields">
+        {fields.map((field) => <div class="field">
+          <label for={field.key}>{field.label}</label>
+          <input id={field.key} name={field.key} type={field.type} required={field.required} maxlength={field.max} autocomplete={field.autocomplete} value={values[field.key] ?? ""} aria-invalid={Boolean(fieldErrors[field.key])} aria-describedby={fieldErrors[field.key] ? `${field.key}-error` : undefined} />
+          {fieldErrors[field.key] && <p class="field-error" id={`${field.key}-error`}>{fieldErrors[field.key]}</p>}
+        </div>)}
+      </div></Card>}
+      <Card title="Bicicleta y validez"><div class="fields">
+        <div class="field"><label for="bikeType">Tipo de bicicleta</label>
+          <select id="bikeType" name="bikeType" required aria-invalid={Boolean(fieldErrors.bikeType)} aria-describedby={fieldErrors.bikeType ? "bikeType-error" : undefined}>
+            <option value="">Selecciona un tipo</option>{BIKE_TYPES.map((type) => <option value={type} selected={values.bikeType === type}>{BIKE_TYPE_LABELS[type]}</option>)}
+          </select>
+          {fieldErrors.bikeType && <p class="field-error" id="bikeType-error">{fieldErrors.bikeType}</p>}
+        </div>
+        <div class="field"><label for="bikeLabel">Marca y modelo (opcional)</label><input id="bikeLabel" name="bikeLabel" maxlength="120" value={values.bikeLabel ?? ""} aria-invalid={Boolean(fieldErrors.bikeLabel)} aria-describedby={fieldErrors.bikeLabel ? "bikeLabel-error" : undefined} />{fieldErrors.bikeLabel && <p class="field-error" id="bikeLabel-error">{fieldErrors.bikeLabel}</p>}</div>
+        <div class="field"><label for="validityDays">Validez en días</label><input id="validityDays" name="validityDays" type="number" min="1" max="90" step="1" required value={values.validityDays} aria-invalid={Boolean(fieldErrors.validityDays)} aria-describedby={fieldErrors.validityDays ? "validityDays-error" : undefined} />{fieldErrors.validityDays && <p class="field-error" id="validityDays-error">{fieldErrors.validityDays}</p>}</div>
+        <div class="field"><label for="notes">Notas (opcional)</label><textarea id="notes" name="notes" maxlength="1000" rows="3" aria-invalid={Boolean(fieldErrors.notes)} aria-describedby={fieldErrors.notes ? "notes-error" : undefined}>{values.notes ?? ""}</textarea>{fieldErrors.notes && <p class="field-error" id="notes-error">{fieldErrors.notes}</p>}</div>
+      </div></Card>
+      <button type="submit" class="btn">Crear cotización</button>
+    </form>
+  </div>
+</TallerLayout>

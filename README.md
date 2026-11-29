@@ -104,6 +104,14 @@ La recepción la puede hacer cualquier rol, incluido el mecánico. El mecánico 
 
 Al finalizar la recepción, el cliente recibe un correo con el resumen si tiene correo registrado. El taller recibe una copia de ese correo y del de "Lista para retirar" en `info@vectorbikes.cl`, con el mismo contenido que vio el cliente. Los dos llevan el enlace de seguimiento de la orden.
 
+### Cotizaciones
+
+Dueño, administración y recepción pueden abrir **Cotizaciones** en `/taller/cotizaciones` para cotizar antes de que el cliente deje la bici. Busca una ficha existente o crea al cliente; elige el tipo de bicicleta y agrega servicios del catálogo, productos a la venta o repuestos de texto libre. Los precios quedan congelados. La validez es de **15 días** por defecto y se puede elegir entre **1 y 90 días al crear**. Las vencidas no se editan ni se convierten.
+
+**Enviar por correo** manda la cotización con la marca del taller y copia al taller; requiere líneas y correo del cliente. **Imprimir** abre una página limpia, con sesión del personal, para usar la función de impresión del navegador. No hay enlace público ni aceptación en línea.
+
+Cuando el cliente trae la bici, abre su cotización vigente y pulsa **Recibir bicicleta**. La recepción fija el cliente y trae el tipo de bici y el servicio solicitado; completa la bicicleta y pulsa **Crear orden**. Sus líneas pasan a la orden con los mismos precios dentro de la misma transacción y la cotización queda **Convertida**, ligada a esa orden, una sola vez. Los productos descuentan stock al convertirse. Si falta stock o cambió el régimen de precios, se rechaza toda la recepción y la pantalla indica cómo seguir. Antes de convertirse, una cotización no mueve stock, caja ni pagos y no altera los indicadores.
+
 ### Etiqueta y trabajo
 
 Desde el detalle de la orden, abre **Etiqueta** y pulsa **Imprimir**. Selecciona la impresora de etiquetas con papel de **62 mm**, sin márgenes. La etiqueta lleva el número de orden, nombre del cliente, entrega estimada y QR; el QR abre la orden interna y requiere sesión. Haz una impresión de prueba para revisar el tamaño y la lectura antes de usarla en una bici.

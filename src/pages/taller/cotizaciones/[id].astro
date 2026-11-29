@@ -1,0 +1,229 @@
+---
+import { DateTime } from "luxon";
+import { z } from "zod";
+import Card from "../../../components/taller/Card.astro";
+import PageHeader from "../../../components/taller/PageHeader.astro";
+import OrderAmounts from "../../../components/taller/OrderAmounts.astro";
+import TallerLayout from "../../../layouts/TallerLayout.astro";
+import { PLATFORM } from "../../../lib/platform.ts";
+import { isAllowedOrigin } from "../../../server/api/handlers.ts";
+import { loginRedirect, requireAdmin, SESSION_COOKIE } from "../../../server/auth/admin-auth.ts";
+import { can, forbiddenResponse } from "../../../server/auth/permissions.ts";
+import { getDb } from "../../../server/db/client.ts";
+import { formatClp } from "../../../server/email/templates.ts";
+import { listCatalog } from "../../../server/taller/catalog.ts";
+import {
+  addEstimateService,
+  addEstimateProduct,
+  addEstimatePart,
+  voidEstimateItem,
+} from "../../../server/taller/estimate-items.ts";
+import { formatEstimateNumber } from "../../../server/taller/estimate-rules.ts";
+import { sendEstimate } from "../../../server/taller/estimate-send.ts";
+import {
+  getEstimate,
+  updateEstimateNotes,
+  voidEstimate,
+} from "../../../server/taller/estimates.ts";
+import { catalogItemSchema, partItemSchema } from "../../../server/taller/items.ts";
+import { productPartSchema } from "../../../server/taller/part-stock.ts";
+import { listProducts } from "../../../server/taller/products.ts";
+import { formatOrderNumber } from "../../../server/taller/orders.ts";
+import { orderDetail } from "../../../server/taller/status.ts";
+import {
+  BIKE_TYPE_LABELS,
+  ESTIMATE_STATUS_LABELS,
+  VAT_RATE_PERCENT,
+} from "../../../server/taller/rules.ts";
+
+export const prerender = false;
+const db = getDb();
+const now = new Date();
+const user = await requireAdmin(db, Astro.cookies.get(SESSION_COOKIE)?.value, now);
+if (!user)
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: loginRedirect(Astro.url.pathname + Astro.url.search),
+      "cache-control": "no-store",
+    },
+  });
+if (!can(user.role, "estimates.manage")) return forbiddenResponse();
+Astro.response.headers.set("cache-control", "no-store");
+Astro.response.headers.set("referrer-policy", "same-origin");
+if (!["GET", "POST"].includes(Astro.request.method))
+  return new Response(null, {
+    status: 405,
+    headers: { Allow: "GET, POST", "cache-control": "no-store" },
+  });
+if (Astro.request.method === "POST" && !isAllowedOrigin(Astro.request)) return forbiddenResponse();
+const id = z.uuid().safeParse(Astro.params.id);
+const detail = id.success ? await getEstimate(db, user, id.data, now) : null;
+if (!id.success || !detail)
+  return new Response("Cotización no encontrada.", {
+    status: 404,
+    headers: { "cache-control": "no-store" },
+  });
+const { estimate, customer, lines, canEdit } = detail;
+const displayStatus = z
+  .enum(["vigente", "vencida", "convertida", "anulada"])
+  .parse(detail.displayStatus);
+const PATH = `/taller/cotizaciones/${id.data}`;
+const number = formatEstimateNumber(estimate.number);
+const actionSchema = z.discriminatedUnion("accion", [
+  catalogItemSchema.omit({ origin: true }).extend({ accion: z.literal("servicio") }),
+  productPartSchema.extend({ accion: z.literal("producto") }),
+  partItemSchema.extend({ accion: z.literal("repuesto") }),
+  z.object({ accion: z.literal("quitar"), itemId: z.uuid() }),
+  z.object({ accion: z.literal("notas"), notes: z.string().trim().max(1000) }),
+  z.object({ accion: z.literal("enviar") }),
+  z.object({ accion: z.literal("anular"), reason: z.string().trim().min(3).max(300) }),
+]);
+let error = "";
+let values: Record<string, string> = {};
+const fieldErrors: Record<string, string> = {};
+if (Astro.request.method === "POST") {
+  values = Object.fromEntries(
+    [...(await Astro.request.formData())].map(([key, value]) => [key, String(value)]),
+  );
+  const parsed = actionSchema.safeParse(values);
+  let result: { ok: boolean; code?: string } = { ok: false, code: "validation_error" };
+  if (parsed.success) {
+    const { accion, ...input } = parsed.data;
+    if (accion === "servicio") result = await addEstimateService(db, user, id.data, input, now);
+    else if (accion === "producto")
+      result = await addEstimateProduct(db, user, id.data, input, now);
+    else if (accion === "repuesto") result = await addEstimatePart(db, user, id.data, input, now);
+    else if (accion === "notas") result = await updateEstimateNotes(db, user, id.data, input, now);
+    else if (accion === "enviar") result = await sendEstimate(db, user, id.data, now);
+    else if (accion === "anular") result = await voidEstimate(db, user, id.data, input, now);
+    else if (parsed.data.accion === "quitar") {
+      const itemId = parsed.data.itemId;
+      result = lines.some((line) => line.id === itemId)
+        ? await voidEstimateItem(db, user, itemId, {}, now)
+        : { ok: false, code: "not_found" };
+    } else result = { ok: false, code: "not_found" };
+    if (result.ok)
+      return new Response(null, {
+        status: 303,
+        headers: { location: `${PATH}?hecho=${accion}`, "cache-control": "no-store" },
+      });
+  } else {
+    const messages: Record<string, string> = {
+      reason: "Escribe un motivo de entre 3 y 300 caracteres.",
+      notes: "Las notas pueden tener hasta 1000 caracteres.",
+      itemId: "Selecciona una línea de esta cotización.",
+    };
+    for (const issue of parsed.error.issues) {
+      const key = String(issue.path.at(-1) ?? "accion");
+      fieldErrors[key] ??= messages[key] ?? issue.message;
+    }
+  }
+  if (result.code === "forbidden") return forbiddenResponse();
+  Astro.response.status = 422;
+  const messages: Record<string, string> = {
+    validation_error: "Revisa los datos del formulario.",
+    not_found: "No se encontró la línea, el servicio o el producto en tu sucursal.",
+    no_price: "Ese servicio no tiene precio para este tipo de bici.",
+    not_editable: "La cotización ya no se puede cambiar.",
+    no_email: "El cliente no tiene correo",
+    no_items: "Agrega al menos una línea antes de enviar.",
+    send_failed: "No se pudo enviar el correo. Intenta de nuevo.",
+  };
+  error = messages[result.code ?? ""] ?? "No se pudo guardar la cotización.";
+}
+const notices = {
+  servicio: "Línea agregada.",
+  producto: "Línea agregada.",
+  repuesto: "Línea agregada.",
+  quitar: "Línea quitada.",
+  notas: "Notas guardadas.",
+  enviar: "Cotización enviada.",
+  anular: "Cotización anulada.",
+};
+const notice = z
+  .enum(["servicio", "producto", "repuesto", "quitar", "notas", "enviar", "anular"])
+  .safeParse(Astro.url.searchParams.get("hecho"));
+const catalog = canEdit ? (await listCatalog(db, user)).filter((service) => service.isActive) : [];
+const products = canEdit
+  ? (await listProducts(db, user, { forSale: true })).filter((product) => product.isActive)
+  : [];
+const converted = estimate.workOrderId ? await orderDetail(db, user, estimate.workOrderId) : null;
+const statusClasses = {
+  vigente: "activo",
+  vencida: "en_pausa",
+  convertida: "entregada",
+  anulada: "anulada",
+};
+---
+
+<TallerLayout title={`${number} — ${PLATFORM.name}`} description="Detalle de la cotización." path="/taller/cotizaciones" user={user}>
+  <div class="stack estimate-detail">
+    <PageHeader title={number} status={{ status: statusClasses[displayStatus], label: ESTIMATE_STATUS_LABELS[displayStatus] }} />
+    {notice.success && Astro.request.method === "GET" && <p role="status">{notices[notice.data]}</p>}
+    {error && <div role="alert"><p>{error}</p>{Object.entries(fieldErrors).map(([key, message]) => <p id={`${key}-error`} class="field-error">{message}</p>)}</div>}
+    <Card title="Cotización">
+      <dl class="data"><dt>Válida hasta</dt><dd>{DateTime.fromISO(estimate.validUntil).toFormat("dd/MM/yyyy")}</dd>
+        <dt>Cliente</dt><dd><a class="estimate-link" href={`/taller/clientes/${customer.id}`}>{customer.name}</a></dd>
+        <dt>Bicicleta</dt><dd>{BIKE_TYPE_LABELS[estimate.bikeType]}{estimate.bikeLabel && ` · ${estimate.bikeLabel}`}</dd>
+      </dl>
+      {estimate.notes && <p class="estimate-notes">{estimate.notes}</p>}
+      {converted?.ok && <p><a class="estimate-link" href={`/taller/ordenes/${converted.order.id}`}>Convertida en la orden N.º {formatOrderNumber(converted.order.number)}</a></p>}
+    </Card>
+    <Card>
+      <div class="scroll-x"><table class="dense">
+        <caption>Líneas de la cotización</caption>
+        <thead><tr><th scope="col">Descripción</th><th scope="col">Cantidad</th><th scope="col">Precio unitario</th><th scope="col">Total</th>{canEdit && <th scope="col">Acciones</th>}</tr></thead>
+        <tbody>{lines.map((line) => <tr>
+          <td>{line.description}</td><td>{line.quantity}</td><td class="mono">{formatClp(line.unitPriceClp)}</td><td class="mono">{formatClp(line.quantity * line.unitPriceClp)}</td>
+          {canEdit && <td><form method="post" action={PATH}><input type="hidden" name="accion" value="quitar" /><input type="hidden" name="itemId" value={line.id} /><button class="btn ghost" type="submit" aria-label={`Quitar ${line.description}`}>Quitar</button></form></td>}
+        </tr>)}</tbody>
+      </table></div>
+      {lines.length === 0 && <p class="muted">Todavía no hay líneas.</p>}
+      <dl class="data">{estimate.pricingMode === "neto" ? <OrderAmounts netText={formatClp(estimate.subtotalClp)} vatLabel={`IVA (${VAT_RATE_PERCENT}%)`} vatText={formatClp(estimate.vatClp)} totalLabel="Total" totalText={formatClp(estimate.totalClp)} /> : <><dt>Total</dt><dd class="mono">{formatClp(estimate.totalClp)}</dd></>}</dl>
+    </Card>
+    {canEdit && <>
+      <Card title="Servicio del catálogo"><form method="post" action={PATH}>
+        <input type="hidden" name="accion" value="servicio" />
+        <div class="fields"><div class="field"><label for="serviceId">Servicio del catálogo</label><select id="serviceId" name="serviceId" required aria-invalid={values.accion === "servicio" && Boolean(fieldErrors.serviceId)} aria-describedby={fieldErrors.serviceId ? "serviceId-error" : undefined}><option value="">Selecciona un servicio</option>{catalog.map((service) => <option value={service.id} selected={values.serviceId === service.id}>{service.name}</option>)}</select></div>
+          <div class="field"><label for="serviceQuantity">Cantidad de servicios</label><input id="serviceQuantity" name="quantity" type="number" required min="1" max="100" step="1" value={values.accion === "servicio" ? values.quantity : "1"} aria-invalid={values.accion === "servicio" && Boolean(fieldErrors.quantity)} aria-describedby={values.accion === "servicio" && fieldErrors.quantity ? "quantity-error" : undefined} /></div></div>
+        <button type="submit" class="btn ghost">Agregar servicio</button>
+      </form></Card>
+      <Card title="Producto del inventario"><form method="post" action={PATH}>
+        <input type="hidden" name="accion" value="producto" />
+        <div class="fields"><div class="field"><label for="productId">Producto del inventario</label><select id="productId" name="productId" required aria-invalid={values.accion === "producto" && Boolean(fieldErrors.productId)} aria-describedby={fieldErrors.productId ? "productId-error" : undefined}><option value="">Selecciona un producto</option>{products.map((product) => <option value={product.id} selected={values.productId === product.id}>{product.sku} · {product.name}</option>)}</select></div>
+          <div class="field"><label for="productQuantity">Cantidad de productos</label><input id="productQuantity" name="quantity" type="number" required min="1" max="100" step="1" value={values.accion === "producto" ? values.quantity : "1"} aria-invalid={values.accion === "producto" && Boolean(fieldErrors.quantity)} aria-describedby={values.accion === "producto" && fieldErrors.quantity ? "quantity-error" : undefined} /></div></div>
+        <button type="submit" class="btn ghost">Agregar producto</button>
+      </form></Card>
+      <Card title="Repuesto de texto libre"><form method="post" action={PATH}>
+        <input type="hidden" name="accion" value="repuesto" />
+        <div class="fields">
+          <div class="field"><label for="description">Descripción</label><input id="description" name="description" required minlength="2" maxlength="200" value={values.description ?? ""} aria-invalid={Boolean(fieldErrors.description)} aria-describedby={fieldErrors.description ? "description-error" : undefined} /></div>
+          <div class="field"><label for="partQuantity">Cantidad de repuestos</label><input id="partQuantity" name="quantity" type="number" required min="1" max="100" step="1" value={values.accion === "repuesto" ? values.quantity : "1"} aria-invalid={values.accion === "repuesto" && Boolean(fieldErrors.quantity)} aria-describedby={values.accion === "repuesto" && fieldErrors.quantity ? "quantity-error" : undefined} /></div>
+          <div class="field"><label for="unitPriceClp">Precio unitario (CLP)</label><input id="unitPriceClp" name="unitPriceClp" type="number" required min="0" max="10000000" step="1" value={values.unitPriceClp ?? ""} aria-invalid={Boolean(fieldErrors.unitPriceClp)} aria-describedby={fieldErrors.unitPriceClp ? "unitPriceClp-error" : undefined} /></div>
+        </div><button type="submit" class="btn ghost">Agregar repuesto</button>
+      </form></Card>
+      <Card title="Notas"><form method="post" action={PATH}>
+        <input type="hidden" name="accion" value="notas" />
+        <div class="field"><label for="notes">Notas (opcional)</label><textarea id="notes" name="notes" maxlength="1000" rows="3" aria-invalid={Boolean(fieldErrors.notes)} aria-describedby={fieldErrors.notes ? "notes-error" : undefined}>{values.accion === "notas" ? values.notes : estimate.notes ?? ""}</textarea></div>
+        <button type="submit" class="btn ghost">Guardar notas</button>
+      </form></Card>
+    </>}
+    <Card title="Acciones"><div class="estimate-actions">
+      {canEdit && <form method="post" action={PATH}><input type="hidden" name="accion" value="enviar" /><button type="submit" class="btn" disabled={!customer.email} aria-describedby={!customer.email ? "no-email" : undefined}>Enviar por correo</button>{!customer.email && <p id="no-email">El cliente no tiene correo</p>}</form>}
+      <a class="btn ghost" href={`${PATH}/imprimir`}>Imprimir</a>
+      {canEdit && <a class="btn ghost" href={`/taller/recepcion/nueva?cotizacion=${id.data}`}>Recibir bicicleta</a>}
+    </div></Card>
+    {estimate.status === "vigente" && <Card title="Anular cotización"><form method="post" action={PATH}>
+      <input type="hidden" name="accion" value="anular" /><div class="field"><label for="reason">Motivo de anulación</label><input id="reason" name="reason" required minlength="3" maxlength="300" value={values.reason ?? ""} aria-invalid={Boolean(fieldErrors.reason)} aria-describedby={fieldErrors.reason ? "reason-error" : undefined} /></div>
+      <button type="submit" class="btn ghost">Anular</button>
+    </form></Card>}
+  </div>
+</TallerLayout>
+
+<style is:global>
+  .taller .estimate-actions { display: flex; flex-wrap: wrap; align-items: start; gap: 8px; }
+  .taller .estimate-detail .estimate-link { display: inline-flex; align-items: center; min-height: 48px; }
+  .taller .estimate-detail .dense { font-variant-numeric: tabular-nums; }
+  .taller .estimate-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>

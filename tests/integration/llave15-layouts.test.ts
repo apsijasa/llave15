@@ -23,6 +23,8 @@ const knowledgeLinks = [
 ];
 const staffLinks = [
   ...commonLinks,
+  // BG-D59: "Cotizaciones" con estimates.manage; el mecánico no la ve.
+  ["/taller/cotizaciones", "Cotizaciones"],
   ["/taller/reservas", "Reservas"],
   ["/admin", "Agenda"],
   ["/taller/clientes", "Clientes"],

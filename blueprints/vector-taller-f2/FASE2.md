@@ -73,7 +73,7 @@ Aprobadas por el dueño el 13-11-2026 (decisión 55), con la confirmación expre
 | Strava, kilómetros, desgaste, mantenimiento predictivo | Fase 3 | Decisión del dueño en FASE1. |
 | Asistente de WhatsApp, reseñas automáticas | Fase 3 | Requiere Meta. |
 | Portal de proveedores, cuentas por pagar con vencimientos | Por definir | La fase 2 registra la compra y su documento; el calendario de pagos espera a ver cómo se usa. |
-| Cotizaciones sin orden de trabajo | Por definir | Pregunta abierta del roadmap. La cotización por correo de la orden ya existe (decisión 50). |
+| Cotizaciones sin orden de trabajo | Hecho (BG-D59) | Cotizaciones sueltas en `/taller/cotizaciones`, con correo, imprimible y conversión en la recepción. La cotización por correo de la orden sigue igual (decisión 50). |
 | Comparativas contra el período anterior, metas, reportes descargables | Etapa C del dashboard | `dashboard-financiero.md`. |
 
 **Esta tabla es la cerca del alcance de la fase 2** y reemplaza, para esta fase, la de FASE1 §2.4.

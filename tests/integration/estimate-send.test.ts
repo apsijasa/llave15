@@ -39,7 +39,7 @@ beforeEach(async () => {
       email: "ana@example.test",
     })
     .returning();
-  customerId = customer!.id;
+  customerId = required(customer).id;
   const result = await createEstimate(
     test.db,
     actor,
@@ -172,3 +172,8 @@ it("fallo de transporte conserva auditoría y fecha sin registrar datos personal
   ).toEqual({ totalClp: 119, items: 1 });
   expect(JSON.stringify(error.mock.calls)).not.toMatch(/ana@example|56912345678/);
 });
+
+function required<T>(value: T | null | undefined): T {
+  if (value == null) throw new Error("Falta un valor requerido en la prueba.");
+  return value;
+}

@@ -1,0 +1,110 @@
+---
+import { DateTime } from "luxon";
+import { z } from "zod";
+import OrderAmounts from "../../../../components/taller/OrderAmounts.astro";
+import AppLayout from "../../../../layouts/AppLayout.astro";
+import { TIMEZONE } from "../../../../lib/time.ts";
+import { PLATFORM } from "../../../../lib/platform.ts";
+import { loginRedirect, requireAdmin, SESSION_COOKIE } from "../../../../server/auth/admin-auth.ts";
+import { can, forbiddenResponse } from "../../../../server/auth/permissions.ts";
+import { getDb } from "../../../../server/db/client.ts";
+import { formatClp } from "../../../../server/email/templates.ts";
+import { profileForBranch } from "../../../../server/shops/profile.ts";
+import { formatEstimateNumber } from "../../../../server/taller/estimate-rules.ts";
+import { getEstimate } from "../../../../server/taller/estimates.ts";
+import {
+  BIKE_TYPE_LABELS,
+  ESTIMATE_STATUS_LABELS,
+  VAT_RATE_PERCENT,
+} from "../../../../server/taller/rules.ts";
+
+export const prerender = false;
+const db = getDb();
+const now = new Date();
+const user = await requireAdmin(db, Astro.cookies.get(SESSION_COOKIE)?.value, now);
+if (!user)
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: loginRedirect(Astro.url.pathname + Astro.url.search),
+      "cache-control": "no-store",
+    },
+  });
+if (!can(user.role, "estimates.manage")) return forbiddenResponse();
+Astro.response.headers.set("cache-control", "no-store");
+Astro.response.headers.set("referrer-policy", "same-origin");
+if (Astro.request.method !== "GET")
+  return new Response(null, {
+    status: 405,
+    headers: { Allow: "GET", "cache-control": "no-store" },
+  });
+const id = z.uuid().safeParse(Astro.params.id);
+const detail = id.success ? await getEstimate(db, user, id.data, now) : null;
+if (!detail)
+  return new Response("Cotización no encontrada.", {
+    status: 404,
+    headers: { "cache-control": "no-store" },
+  });
+const profile = await profileForBranch(db, user.branchId);
+if (!profile)
+  return new Response("Taller no encontrado.", {
+    status: 404,
+    headers: { "cache-control": "no-store" },
+  });
+const { estimate, customer, lines } = detail;
+const displayStatus = z
+  .enum(["vigente", "vencida", "convertida", "anulada"])
+  .parse(detail.displayStatus);
+const number = formatEstimateNumber(estimate.number);
+---
+
+<AppLayout title={`${number} — ${profile.name}`} noindex>
+  <main class="estimate-print wrap">
+    <a class="btn ghost back" href={`/taller/cotizaciones/${estimate.id}`}>Volver</a>
+    <header>
+      {profile.logoPath ? <img class="shop-logo" src={profile.logoPath} alt={profile.name} /> : <p class="shop-name">{profile.name}</p>}
+      <p>{profile.streetAddress} · {profile.locality}</p>
+      <p>{profile.phoneDisplay} · {profile.email}</p>
+      <h1>{number}</h1>
+      <p>{ESTIMATE_STATUS_LABELS[displayStatus]}</p>
+    </header>
+    <dl class="data">
+      <dt>Fecha</dt><dd>{DateTime.fromJSDate(estimate.createdAt, { zone: TIMEZONE }).toFormat("dd/MM/yyyy")}</dd>
+      <dt>Válida hasta</dt><dd>{DateTime.fromISO(estimate.validUntil).toFormat("dd/MM/yyyy")}</dd>
+      <dt>Cliente</dt><dd>{customer.name}</dd>
+      <dt>Bicicleta</dt><dd>{BIKE_TYPE_LABELS[estimate.bikeType]}{estimate.bikeLabel && ` · ${estimate.bikeLabel}`}</dd>
+    </dl>
+    <table>
+      <caption>Líneas de la cotización</caption>
+      <thead><tr><th scope="col">Descripción</th><th scope="col">Cantidad</th><th scope="col">Precio unitario</th><th scope="col">Total</th></tr></thead>
+      <tbody>{lines.map((line) => <tr><td>{line.description}</td><td>{line.quantity}</td><td>{formatClp(line.unitPriceClp)}</td><td>{formatClp(line.quantity * line.unitPriceClp)}</td></tr>)}</tbody>
+    </table>
+    <dl class="data">
+      {estimate.pricingMode === "neto" ? <OrderAmounts netText={formatClp(estimate.subtotalClp)} vatLabel={`IVA (${VAT_RATE_PERCENT}%)`} vatText={formatClp(estimate.vatClp)} totalLabel="Total" totalText={formatClp(estimate.totalClp)} /> : <><dt>Total</dt><dd>{formatClp(estimate.totalClp)}</dd></>}
+    </dl>
+    {estimate.notes && <section><h2>Notas</h2><p class="notes">{estimate.notes}</p></section>}
+    <footer><p>{PLATFORM.footerLine}</p></footer>
+  </main>
+</AppLayout>
+
+<style>
+  .estimate-print { padding-block: 24px; color: var(--ink); overflow-wrap: anywhere; }
+  .back { min-height: 48px; min-width: 48px; margin-bottom: 24px; }
+  .shop-logo { max-width: 100%; max-height: 64px; width: auto; }
+  .shop-name { font-size: 1.5rem; font-weight: 700; }
+  .data { display: grid; grid-template-columns: minmax(96px, 1fr) minmax(0, 2fr); gap: 8px 16px; margin-block: 24px; }
+  dd { margin: 0; }
+  table { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; padding-block: 8px; font-weight: 600; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th:first-child { width: 40%; }
+  dd { font-variant-numeric: tabular-nums; }
+  .notes { white-space: pre-wrap; }
+  footer { margin-top: 32px; border-top: 1px solid var(--rule); padding-top: 16px; }
+  @media print {
+    .back { display: none; }
+    .estimate-print { max-width: none; padding: 0; }
+    tr { break-inside: avoid; }
+    h1, h2, caption { break-after: avoid; }
+  }
+</style>

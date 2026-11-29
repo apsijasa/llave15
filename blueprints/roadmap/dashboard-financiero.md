@@ -68,6 +68,6 @@ La especificación original deja fuera de la primera etapa las "comparativas fin
 ## Preguntas abiertas
 
 1. ¿Se registran gastos generales del taller (arriendo, sueldos, servicios) o solo costos de repuestos e insumos?
-2. ¿Hacen falta cotizaciones sin orden de trabajo (un cliente que pregunta y no reserva), o basta con los adicionales de cada orden?
+2. Sí: cotizaciones sueltas con conversión en la recepción (BG-D59, 28-11-2026).
 3. Meta del período: monto por mes que se repite hasta cambiarlo (28-11-2026).
 4. Formato de los reportes descargables: **CSV para Excel (27-11-2026)**.

@@ -66,3 +66,10 @@ Reparto (`docs/BITACORA.md` §2): Claude escribe el encargo y revisa lo que vuel
 | C-02 | [Panel: pantalla y gráficos SVG](C-02-panel-pantalla.md) | BG-D55 | — | `c-02` |
 | C-03 | [Panel: reportes descargables](C-03-reportes-descargables.md) | BG-D56 | — | `c-03` |
 | C-04 | [Panel: metas de ingreso](C-04-metas-de-ingreso.md) | BG-D58 | `income_goals` | `c-04` |
+
+## Cotizaciones (noviembre 2026)
+
+| Id | Encargo | Decisión | Esquema | Tag |
+|---|---|---|---|---|
+| CT-01 | [Cotizaciones: servidor](CT-01-cotizaciones-servidor.md) | BG-D59 | `branches.next_estimate_number`, `estimates`, `estimate_items` | — |
+| CT-02 | [Cotizaciones: pantallas](CT-02-cotizaciones-pantallas.md) | BG-D59 | — | — |
