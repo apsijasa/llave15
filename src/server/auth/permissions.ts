@@ -11,6 +11,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const ACTIONS = [
   "admin.panel",
   "customers.manage",
+  "estimates.manage",
   "bookings.manage",
   "orders.view_all",
   "orders.assign",
@@ -58,6 +59,7 @@ const administrators = ["owner", "admin"] as const;
 const permissions: Record<Action, readonly Role[]> = {
   "admin.panel": staff,
   "customers.manage": staff,
+  "estimates.manage": staff,
   "bookings.manage": staff,
   "orders.view_all": staff,
   "orders.assign": staff,

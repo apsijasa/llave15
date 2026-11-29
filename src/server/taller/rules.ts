@@ -342,3 +342,13 @@ export const IMPORT_STATUS_LABELS = {
   descartada: "Descartada",
   fallida: "Fallida",
 } as const;
+
+export const ESTIMATE_VALIDITY_DAYS = 15;
+export const ESTIMATE_MAX_VALIDITY_DAYS = 90;
+export const ESTIMATE_STATUSES = ["vigente", "convertida", "anulada"] as const;
+export const ESTIMATE_STATUS_LABELS = {
+  vigente: "Vigente",
+  vencida: "Vencida",
+  convertida: "Convertida",
+  anulada: "Anulada",
+} as const;

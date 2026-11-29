@@ -8,8 +8,13 @@ import { bikes, customers } from "../db/schema-taller.ts";
 import { bookingBikes, bookings } from "../db/schema.ts";
 import { recordAudit } from "./audit.ts";
 import { bookingInActorShop } from "./booking-reception.ts";
-import { bikeFormSchema, insertBike, listBikesOfCustomer } from "./bikes.ts";
-import { customerFormSchema, findCustomerByPhone, insertCustomer } from "./customers.ts";
+import { insertBike, listBikesOfCustomer } from "./bikes.ts";
+import { findCustomerByPhone, insertCustomer } from "./customers.ts";
+import { convertEstimateIntoOrder, EstimateConversionError } from "./estimate-convert.ts";
+import { startReceptionSchema, ReceptionError } from "./reception-input.ts";
+import type { ReceptionInput, ReceptionResult } from "./reception-input.ts";
+export { startReceptionSchema, ReceptionError } from "./reception-input.ts";
+export type { ReceptionInput, ReceptionFailure, ReceptionResult } from "./reception-input.ts";
 import { allocateNewOrder } from "./order-creation.ts";
 import { isAllowedTransition, normalizeOrderStatus, TAX_DOC_TYPES } from "./rules.ts";
 import type { OrderStatus } from "./rules.ts";
@@ -96,39 +101,6 @@ export async function prefillFromBooking(db: AppDb, actor: SessionUser, bookingI
       requestedService: next.description,
     },
   };
-}
-export const startReceptionSchema = z
-  .object({
-    bookingId: z.uuid({ error: "Selecciona una reserva válida." }).nullable().default(null),
-    customerId: z.uuid({ error: "Selecciona un cliente válido." }).nullable().default(null),
-    customer: customerFormSchema.optional(),
-    bikeId: z.uuid({ error: "Selecciona una bicicleta válida." }).nullable().default(null),
-    bike: bikeFormSchema.optional(),
-    requestedService: z
-      .string({ error: "Ingresa el servicio solicitado." })
-      .trim()
-      .min(1, "Ingresa el servicio solicitado.")
-      .max(2000, "El servicio solicitado no puede superar los 2000 caracteres."),
-  })
-  .refine((input) => Boolean(input.customerId) !== Boolean(input.customer), {
-    path: ["customerId"],
-    message: "Selecciona un cliente o ingresa uno nuevo.",
-  })
-  .refine((input) => Boolean(input.bikeId) !== Boolean(input.bike), {
-    path: ["bikeId"],
-    message: "Selecciona una bicicleta o ingresa una nueva.",
-  });
-type ReceptionInput = z.infer<typeof startReceptionSchema>;
-type ReceptionFailure =
-  | { ok: false; code: "forbidden" | "booking_taken" | "not_found" | "validation_error" }
-  | { ok: false; code: "duplicate"; existing: { id: string; name: string } | null };
-type ReceptionResult = { ok: true; orderId: string; number: number } | ReceptionFailure;
-class ReceptionError extends Error {
-  result: ReceptionFailure;
-  constructor(result: ReceptionFailure) {
-    super("No se pudo iniciar la recepción.");
-    this.result = result;
-  }
 }
 /**
  * Posición que le toca a esta recepción, o `booking_taken` si la reserva ya no tiene bicis
@@ -231,6 +203,15 @@ async function insertReceptionOrder(
   if (!order) throw new ReceptionError({ ok: false, code: "booking_taken" });
   return order;
 }
+async function convertReceptionEstimate(...args: Parameters<typeof convertEstimateIntoOrder>) {
+  try {
+    await convertEstimateIntoOrder(...args);
+  } catch (error) {
+    if (error instanceof EstimateConversionError)
+      throw new ReceptionError({ ok: false, code: error.code });
+    throw error;
+  }
+}
 export async function startReception(
   db: AppDb,
   actor: SessionUser,
@@ -240,9 +221,13 @@ export async function startReception(
   if (!can(actor.role, "reception.perform")) return { ok: false, code: "forbidden" };
   const parsed = startReceptionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, code: "validation_error" };
+  if (parsed.data.estimateId && !can(actor.role, "estimates.manage"))
+    return { ok: false, code: "forbidden" };
   try {
     return await db.transaction(async (tx) => {
       const order = await insertReceptionOrder(tx, actor, parsed.data, now);
+      if (parsed.data.estimateId)
+        await convertReceptionEstimate(tx, actor, parsed.data.estimateId, order, now);
       await recordStatusChange(
         tx,
         {

@@ -23,7 +23,7 @@ export const productPartSchema = z.strictObject({
 });
 
 type PartItem = typeof workOrderItems.$inferSelect;
-class StockFailure extends Error {
+export class StockFailure extends Error {
   code: "not_found" | "out_of_stock";
   constructor(code: "not_found" | "out_of_stock") {
     super(code);
@@ -52,6 +52,7 @@ async function insertPart(
   product: typeof products.$inferSelect,
   quantity: number,
   now: Date,
+  price = order.pricingMode === "neto" ? product.priceClp : grossOfNet(product.priceClp),
 ) {
   const [item] = await tx
     .insert(workOrderItems)
@@ -63,7 +64,7 @@ async function insertPart(
       origin: "inicial",
       description: product.name,
       quantity,
-      unitPriceClp: order.pricingMode === "neto" ? product.priceClp : grossOfNet(product.priceClp),
+      unitPriceClp: price,
       unitCostClp: product.costClp,
       createdBy: actor.id,
       createdAt: now,
@@ -163,4 +164,21 @@ export async function addProductPartItem(
 /** Solo dentro de la transacción que anula la línea; cualquier fallo debe revertirla. */
 export async function reverseItemStock(tx: AppDb, actor: SessionUser, item: PartItem, now: Date) {
   await moveItemStock(tx, actor, item, "anulacion", now);
+}
+
+/** Usa la transacción de recepción; nunca captura fallos que deban revertirla. */
+export async function insertProductPartWithPrice(
+  tx: AppDb,
+  actor: SessionUser,
+  order: typeof workOrders.$inferSelect,
+  product: typeof products.$inferSelect,
+  quantity: number,
+  unitPriceClp: number,
+  now: Date,
+) {
+  if (!can(actor.role, "estimates.manage"))
+    throw new Error("Sin permiso para convertir la cotización.");
+  const item = await insertPart(tx, actor, order, product, quantity, now, unitPriceClp);
+  await moveItemStock(tx, actor, item, "consumo_orden", now);
+  return { ok: true, itemId: item.id } as const;
 }

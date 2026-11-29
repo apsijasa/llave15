@@ -4,6 +4,13 @@ import { auditLog } from "../db/schema-taller.ts";
 import { users } from "../db/schema.ts";
 
 export type AuditAction =
+  | "estimate.created"
+  | "estimate.item_added"
+  | "estimate.item_voided"
+  | "estimate.updated"
+  | "estimate.voided"
+  | "estimate.sent"
+  | "estimate.converted"
   | "booking.created"
   | "booking.cancelled"
   | "booking.rescheduled"

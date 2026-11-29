@@ -11,10 +11,11 @@ import { seedShop, VECTOR_BIKES_PROFILE } from "./shops.ts";
 /** Última migración antes del contract de V-BG3: `shop_id` y `branch_id` todavía nulables. */
 const LEGACY_LAST_MIGRATION = "0038_peaceful_living_tribunal";
 /**
- * Migraciones posteriores, solo aditivas, que agregan columnas a `shops`: Drizzle inserta todas
- * las columnas del esquema al sembrar el taller, así que la base heredada también las necesita.
+ * Migraciones posteriores, solo aditivas, que agregan columnas a `shops` o a `branches`: Drizzle
+ * inserta todas las columnas del esquema al sembrar el taller y su sucursal, así que la base
+ * heredada también las necesita.
  */
-const LATER_SHOP_COLUMNS = ["0044_dizzy_tusk"] as const;
+const LATER_SHOP_COLUMNS = ["0044_dizzy_tusk", "0051_eager_dust"] as const;
 
 /**
  * Filas heredadas sin taller o sin sucursal. Solo caben en la base de `createLegacyTestDb()`:

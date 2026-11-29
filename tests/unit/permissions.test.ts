@@ -22,6 +22,7 @@ const expected: Record<Role, readonly Action[]> = {
     "tax_doc.edit",
     "warranty.open",
     "approvals.create",
+    "estimates.manage",
     "payments.record",
     "delivery.complete",
     "reports.generate",
@@ -60,6 +61,7 @@ const expected: Record<Role, readonly Action[]> = {
     "tax_doc.edit",
     "warranty.open",
     "approvals.create",
+    "estimates.manage",
     "payments.record",
     "delivery.complete",
     "reports.generate",
@@ -93,9 +95,9 @@ const expected: Record<Role, readonly Action[]> = {
 };
 
 describe("permisos del taller", () => {
-  it("expone las 41 acciones sin duplicados", () => {
-    expect(ACTIONS).toHaveLength(41);
-    expect(new Set(ACTIONS).size).toBe(41);
+  it("expone las 42 acciones sin duplicados", () => {
+    expect(ACTIONS).toHaveLength(42);
+    expect(new Set(ACTIONS).size).toBe(42);
     expect(new Set(Object.values(expected).flat())).toEqual(new Set(ACTIONS));
   });
 

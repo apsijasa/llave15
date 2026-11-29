@@ -3,6 +3,7 @@ import { getTableColumns, getTableName } from "drizzle-orm";
 import postgres from "postgres";
 import { getDbEnv } from "../src/lib/env.ts";
 import { cashTables } from "../src/server/db/schema-cash.ts";
+import { estimateTables } from "../src/server/db/schema-estimates.ts";
 import { goalTables } from "../src/server/db/schema-goals.ts";
 import { costingTables } from "../src/server/db/schema-costing.ts";
 import { inventoryTables } from "../src/server/db/schema-inventory.ts";
@@ -88,6 +89,7 @@ try {
     ...purchaseImportTables,
     ...costingTables,
     ...goalTables,
+    ...estimateTables,
   ]
     .flatMap((table) =>
       Object.values(getTableColumns(table)).map(
