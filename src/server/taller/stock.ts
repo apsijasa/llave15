@@ -80,7 +80,8 @@ export async function applyStockMovement(
     .select()
     .from(products)
     .where(and(eq(products.branchId, actor.branchId), eq(products.id, input.productId)))
-    .for("update");
+    // `no key update`: el stock nunca cambia la clave y un `for update` frena los inserts con `product_id`.
+    .for("no key update");
   if (!product) return { ok: false, code: "not_found" };
   const stockQty = product.stockQty + input.quantity;
   if (stockQty < 0) return { ok: false, code: "out_of_stock" };

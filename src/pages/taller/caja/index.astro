@@ -12,11 +12,11 @@ import { getDb } from "../../../server/db/client.ts";
 import { formatClp } from "../../../server/email/templates.ts";
 import {
   closeCashSession,
+  cashStatus,
   currentCashSession,
   dayPaymentsSummary,
   listCashSessions,
   openCashSession,
-  requireOpenCashSession,
   setCashControl,
 } from "../../../server/taller/cash.ts";
 import { registerRefund } from "../../../server/taller/refunds.ts";
@@ -139,7 +139,7 @@ if (Astro.request.method === "POST") {
   error = ERRORS[result.code] ?? "No se pudo completar la operación.";
 }
 
-const cash = await db.transaction((tx) => requireOpenCashSession(tx, user.branchId));
+const cash = await cashStatus(db, user.branchId);
 const [current, sessions] = await Promise.all([
   cash.mode === "open" ? currentCashSession(db, user) : null,
   listCashSessions(db, user),
