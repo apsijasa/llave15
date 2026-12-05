@@ -50,6 +50,8 @@ export const ACTIONS = [
   "library.propose",
   "library.curate",
   "shop.manage",
+  // BG-D59: canal de WhatsApp para el personal
+  "agent.use",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -97,6 +99,7 @@ const permissions: Record<Action, readonly Role[]> = {
   "library.propose": ROLES,
   "library.curate": administrators,
   "shop.manage": ["owner"],
+  "agent.use": ["owner"],
 };
 
 export function isRole(value: unknown): value is Role {

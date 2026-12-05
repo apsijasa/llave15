@@ -136,8 +136,75 @@ const aiSchema = z
     }
   });
 
+/** Webhook de Meta (BG-D59): firma de los eventos y reto de suscripción. */
+const whatsappInboundSchema = z.object({
+  WHATSAPP_APP_SECRET: z.string().min(16),
+  WHATSAPP_VERIFY_TOKEN: z.string().min(16),
+});
+
+/** Envío de texto libre del agente: las mismas variables que las plantillas, sin exigirlas. */
+const whatsappSendSchema = z
+  .object({
+    WHATSAPP_ENABLED: z.preprocess(absentIfEmpty, z.enum(["true", "false"]).default("false")),
+    WHATSAPP_ACCESS_TOKEN: z.preprocess(absentIfEmpty, z.string().optional()),
+    WHATSAPP_PHONE_NUMBER_ID: z.preprocess(absentIfEmpty, z.string().regex(/^\d+$/).optional()),
+    WHATSAPP_GRAPH_VERSION: z.preprocess(
+      absentIfEmpty,
+      z
+        .string()
+        .regex(/^v\d+\.\d+$/)
+        .default("v23.0"),
+    ),
+  })
+  .superRefine((value, ctx) => {
+    if (value.WHATSAPP_ENABLED !== "true") return;
+    for (const key of ["WHATSAPP_ACCESS_TOKEN", "WHATSAPP_PHONE_NUMBER_ID"] as const) {
+      if (!value[key])
+        ctx.addIssue({
+          code: "custom",
+          path: [key],
+          message: "requerida cuando WhatsApp está habilitado",
+        });
+    }
+  });
+
+/** Agente operador de WhatsApp (BG-D59): proveedor separado del asistente de la biblioteca. */
+const agentSchema = z
+  .object({
+    AGENT_PROVIDER: z.preprocess(absentIfEmpty, z.enum(["none", "openai"]).default("none")),
+    OPENAI_API_KEY: z.preprocess(absentIfEmpty, z.string().min(20).optional()),
+    AGENT_MODEL: z.preprocess(
+      absentIfEmpty,
+      z
+        .string()
+        .regex(/^[a-z0-9.-]+$/)
+        .default("gpt-5-mini"),
+    ),
+  })
+  .superRefine((value, ctx) => {
+    if (value.AGENT_PROVIDER === "openai" && !value.OPENAI_API_KEY) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["OPENAI_API_KEY"],
+        message: "requerida cuando AGENT_PROVIDER=openai",
+      });
+    }
+  });
+
 export type EmailEnv = z.infer<typeof emailSchema>;
 export type AiEnv = z.infer<typeof aiSchema>;
+export type WhatsAppInboundEnv = { appSecret: string; verifyToken: string };
+export type WhatsAppSendEnv = {
+  enabled: boolean;
+  accessToken: string | undefined;
+  phoneNumberId: string | undefined;
+  graphVersion: string;
+};
+export type AgentEnv = {
+  provider: "none" | "openai";
+  openaiApiKey: string | undefined;
+  model: string;
+};
 
 /** Paso 2 en adelante. */
 export function getDbEnv(source: EnvSource = process.env) {
@@ -232,6 +299,45 @@ export function getAiEnv(source: EnvSource = process.env): AiEnv {
     ANTHROPIC_API_KEY: source.ANTHROPIC_API_KEY,
     AI_MODEL: source.AI_MODEL,
   });
+}
+
+/** Webhook de Meta (W-01): lanza `EnvError` si falta el App Secret o el token de verificación. */
+export function getWhatsAppInboundEnv(source: EnvSource = process.env): WhatsAppInboundEnv {
+  const parsed = parseSource(whatsappInboundSchema, {
+    WHATSAPP_APP_SECRET: source.WHATSAPP_APP_SECRET,
+    WHATSAPP_VERIFY_TOKEN: source.WHATSAPP_VERIFY_TOKEN,
+  });
+  return { appSecret: parsed.WHATSAPP_APP_SECRET, verifyToken: parsed.WHATSAPP_VERIFY_TOKEN };
+}
+
+/** Envío de texto libre (W-01); deshabilitado, las demás variables pueden faltar. */
+export function getWhatsAppSendEnv(source: EnvSource = process.env): WhatsAppSendEnv {
+  const parsed = parseSource(whatsappSendSchema, {
+    WHATSAPP_ENABLED: source.WHATSAPP_ENABLED,
+    WHATSAPP_ACCESS_TOKEN: source.WHATSAPP_ACCESS_TOKEN,
+    WHATSAPP_PHONE_NUMBER_ID: source.WHATSAPP_PHONE_NUMBER_ID,
+    WHATSAPP_GRAPH_VERSION: source.WHATSAPP_GRAPH_VERSION,
+  });
+  return {
+    enabled: parsed.WHATSAPP_ENABLED === "true",
+    accessToken: parsed.WHATSAPP_ACCESS_TOKEN,
+    phoneNumberId: parsed.WHATSAPP_PHONE_NUMBER_ID,
+    graphVersion: parsed.WHATSAPP_GRAPH_VERSION,
+  };
+}
+
+/** Agente de WhatsApp (W-01): `none` por defecto; `openai` exige la clave. */
+export function getAgentEnv(source: EnvSource = process.env): AgentEnv {
+  const parsed = parseSource(agentSchema, {
+    AGENT_PROVIDER: source.AGENT_PROVIDER,
+    OPENAI_API_KEY: source.OPENAI_API_KEY,
+    AGENT_MODEL: source.AGENT_MODEL,
+  });
+  return {
+    provider: parsed.AGENT_PROVIDER,
+    openaiApiKey: parsed.OPENAI_API_KEY,
+    model: parsed.AGENT_MODEL,
+  };
 }
 
 /** Dominios para decidir la portada de `/` (convivencia hasta BG-DC1); vacíos si faltan. */

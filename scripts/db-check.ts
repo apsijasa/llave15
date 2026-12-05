@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { getTableColumns, getTableName } from "drizzle-orm";
 import postgres from "postgres";
 import { getDbEnv } from "../src/lib/env.ts";
+import { agentTables } from "../src/server/db/schema-agent.ts";
 import { cashTables } from "../src/server/db/schema-cash.ts";
 import { goalTables } from "../src/server/db/schema-goals.ts";
 import { costingTables } from "../src/server/db/schema-costing.ts";
@@ -88,6 +89,7 @@ try {
     ...purchaseImportTables,
     ...costingTables,
     ...goalTables,
+    ...agentTables,
   ]
     .flatMap((table) =>
       Object.values(getTableColumns(table)).map(

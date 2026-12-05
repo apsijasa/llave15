@@ -78,7 +78,10 @@ export type AuditAction =
   | "diagnosis.saved"
   | "diagnosis.confirmed"
   | "diagnosis.voided"
-  | "component.variant_linked";
+  | "component.variant_linked"
+  | "agent.phone_linked"
+  | "agent.phone_unlinked"
+  | "agent.action_confirmed";
 
 const sensitiveKey = /email|correo|phone|telefono|rut|token|password|clave/i;
 const uuidPattern = /\b[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}\b/i;
