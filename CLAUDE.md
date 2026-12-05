@@ -52,6 +52,8 @@ Astro 7 (output server, @astrojs/node standalone) · TypeScript 6 · Preact (isl
 
 - **Uso interno (F2-D35).** `products.for_sale = false`: sin precio de venta, fuera de la venta de mostrador y de los repuestos de la orden; el consumo se registra con `recordInternalUse` (`products.ts`) como `ajuste` negativo `Uso en taller`.
 
+- **Agente de WhatsApp para el personal (BG-D59, serie W).** Meta → `GET/POST /api/whatsapp/webhook` → `handleWebhookVerify`/`handleWebhookEvent` en `src/server/whatsapp/webhook.ts` (firma `X-Hub-Signature-256` → zod → `ingestInbound`, único por `wamid`, teléfono resuelto a un `SessionUser` por `agent_phones` → `processInbound` en la misma petición, ≤ 20 s) → `runAgentTurn` (`src/server/agent/loop.ts`: OpenAI Responses API con `store:false`; cada herramienta llama a la función de `src/server/**` con el `SessionUser` real) → `postText` (`src/server/whatsapp/text.ts`) → fila `out` en `agent_messages`. Escrituras solo por `agent_pending_actions` y la pregunta "¿Confirmo? Responde SÍ." que decide el servidor; sin pagos, ventas, stock ni precios. Barredora `POST /api/tareas/agente` (`TASKS_SECRET`). Detalle en `.claude/rules/agent.md`.
+
 **Fronteras.**
 
 | Capa | Puede importar | Nunca |
@@ -70,7 +72,7 @@ Astro 7 (output server, @astrojs/node standalone) · TypeScript 6 · Preact (isl
 
 | Tema | Única fuente de verdad |
 |---|---|
-| Esquema | diecisiete archivos que importan en un solo sentido: `src/server/db/schema-shops.ts` (talleres; desde BG-03) ← `schema.ts` (reservas, sucursal, usuarios) ← `schema-taller.ts` ← `schema-inventory.ts` ← `schema-orders.ts` ← `schema-reports.ts` ← `schema-cash.ts` ← `schema-sales.ts` ← `schema-payments.ts` ← `schema-library-catalog.ts` ← `schema-library-knowledge.ts` ← `schema-library-procedures.ts` ← `schema-library-private.ts` (biblioteca; tablas globales sin `branch_id`, BT-D1) ← `schema-platform.ts` (`demo_requests`, sin `branch_id`, BG-D51) ← `schema-purchase-imports.ts` (`purchase_imports`, `branch_id` NOT NULL; F2-D34) ← `schema-costing.ts` (`cost_profiles`, perfil de costos por sucursal, BG-D57) ← `schema-goals.ts` (`income_goals`, meta mensual por sucursal, BG-D58) → `pnpm db:generate` → `pnpm db:migrate` |
+| Esquema | dieciocho archivos que importan en un solo sentido: `src/server/db/schema-shops.ts` (talleres; desde BG-03) ← `schema.ts` (reservas, sucursal, usuarios) ← `schema-taller.ts` ← `schema-inventory.ts` ← `schema-orders.ts` ← `schema-reports.ts` ← `schema-cash.ts` ← `schema-sales.ts` ← `schema-payments.ts` ← `schema-library-catalog.ts` ← `schema-library-knowledge.ts` ← `schema-library-procedures.ts` ← `schema-library-private.ts` (biblioteca; tablas globales sin `branch_id`, BT-D1) ← `schema-platform.ts` (`demo_requests`, sin `branch_id`, BG-D51) ← `schema-purchase-imports.ts` (`purchase_imports`, `branch_id` NOT NULL; F2-D34) ← `schema-costing.ts` (`cost_profiles`, perfil de costos por sucursal, BG-D57) ← `schema-goals.ts` (`income_goals`, meta mensual por sucursal, BG-D58) ← `schema-agent.ts` (`agent_phones`, `agent_messages`, `agent_pending_actions`; agente de WhatsApp, BG-D59, desde W-01) → `pnpm db:generate` → `pnpm db:migrate` |
 | Conexión | `src/server/db/client.ts` (`getDb()`, tipo `AppDb`); los módulos reciben `db` como argumento |
 | Entorno | `src/lib/env.ts` (accesores por funcionalidad, `getAppEnv`, `getTrackingEnv`); nunca `process.env` en otro lado |
 | Perfil y configuración del taller | la fila de `shops`; `src/server/shops/profile.ts` (`ShopProfile`), `src/server/booking/config.ts` (`BookingConfig`), alcance en `src/server/shops/scope.ts` |
@@ -85,6 +87,7 @@ Astro 7 (output server, @astrojs/node standalone) · TypeScript 6 · Preact (isl
 | Auditoría | `src/server/taller/audit.ts` (`recordAudit`, dentro de la transacción) |
 | Almacenamiento de imágenes | `src/server/storage/storage.ts` (`getStorage()`); pipeline en `src/server/storage/images.ts`; logos en `shops/<id>/logo.png`; facturas en `purchases/imports/<id>/documento.(pdf&#124;jpg)` |
 | Correos | `src/server/email/brand.ts` (remitente `<Taller> · Llave 15`, `Reply-To`, pie `Gestionado con Llave 15`), `email/booking/*`, `email/garage/*` |
+| Agente de WhatsApp (desde W-01) | `src/server/agent/**` (reglas en `agent/rules.ts`, política en `policy.ts`, herramientas en `tools-read.ts`/`tools-write.ts`, confirmación en `confirm.ts`); entrada y salida de Meta en `src/server/whatsapp/{inbound,text,webhook}.ts`; página `/taller/asistente` |
 | Feriados · Tokens de diseño · Logs | `src/data/feriados-cl.json` · `src/styles/tokens.css` (desde BG-22; `:root.l15` desde BG-47) · `src/lib/log.ts` |
 | Biblioteca técnica | `src/server/library/**` (reglas en `library/rules.ts`, acceso en `access.ts`); decisiones en `blueprints/vector-biblioteca/BIBLIOTECA.md` |
 
@@ -154,6 +157,7 @@ Astro 7 (output server, @astrojs/node standalone) · TypeScript 6 · Preact (isl
 | `AI_PROVIDER` (`none`/`anthropic`, opcional), `ANTHROPIC_API_KEY` (solo con `anthropic`), `AI_MODEL` (opcional, `claude-opus-5-5`) | BT-17 | `src/lib/env.ts` (`getAiEnv`), `src/server/library/ai-provider.ts`, `src/server/taller/invoice-extract.ts` |
 | `APP_URL` (opcional; vacío = `PUBLIC_SITE_URL`) | BG-34 | cookie, CSRF y enlaces del sistema |
 | `TRACKING_TOKEN_SECRET` (≥ 32, opcional; vacío = `CANCEL_TOKEN_SECRET`) | BG-35 | `src/server/taller/tracking.ts` |
+| `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` (≥ 16; solo con el webhook) · `AGENT_PROVIDER` (`none`/`openai`, opcional), `OPENAI_API_KEY` (solo con `openai`), `AGENT_MODEL` (opcional) | W-01 | `src/lib/env.ts` (`getWhatsAppInboundEnv`, `getWhatsAppSendEnv`, `getAgentEnv`), `src/server/whatsapp/webhook.ts`, `src/server/agent/openai-client.ts` |
 
 `.env.example` se commitea y se mantiene al día. En Replit, los valores reales van en *Secrets*.
 
@@ -170,6 +174,7 @@ Astro 7 (output server, @astrojs/node standalone) · TypeScript 6 · Preact (isl
 | `.claude/rules/e2e.md` | `e2e/**`, `playwright.config.ts` |
 | `.claude/rules/library.md` | `src/server/library/**`, `src/pages/taller/biblioteca/**`, `src/components/taller/library/**`, `src/data/library/**`, `scripts/library-*.ts` |
 | `.claude/rules/shops.md` | `src/server/shops/**`, `src/pages/plataforma/**`, `scripts/bg-*.ts`, `scripts/platform-admin.ts`, `web/vector-bikes/**` |
+| `.claude/rules/agent.md` | `src/server/agent/**`, `src/server/whatsapp/**`, `src/pages/api/whatsapp/**`, `src/pages/taller/asistente.astro` |
 
 ## No negociable
 
@@ -178,7 +183,7 @@ Astro 7 (output server, @astrojs/node standalone) · TypeScript 6 · Preact (isl
 3. Nunca borrar reservas: se cambia `status`.
 4. Nunca commitear secretos ni `.env`; nunca registrar correos, teléfonos ni tokens sin redactar.
 5. Nunca editar a mano `drizzle/` (se regenera desde el esquema); nunca `drizzle-kit generate --custom`.
-6. No construir nada de los No-Objetivos de `blueprint.md` §1 (pago en línea, cuentas de clientes, reprogramación por el cliente, feriados 2027 inventados) ni de la cerca de la fase 2 (`blueprints/vector-taller-f2/FASE2.md` §2.5). Inventario, caja, proveedores, compras, gastos y ventas de mostrador se construyen desde la decisión 55. Llave 15 multi-taller (tabla `shops`, `branch_id` en las reservas, página de reservas por taller, separación del sitio) se construye desde la decisión 57 (`blueprints/bike-garage/FASE-BIKE-GARAGE.md`), dentro de su cerca §2.3; multi-sucursal sigue fuera. Specs de navegador solo en `/taller` y, por excepción BG-D19, en `/<slug>/reservar`.
+6. No construir nada de los No-Objetivos de `blueprint.md` §1 (pago en línea, cuentas de clientes, reprogramación por el cliente, feriados 2027 inventados) ni de la cerca de la fase 2 (`blueprints/vector-taller-f2/FASE2.md` §2.5). Inventario, caja, proveedores, compras, gastos y ventas de mostrador se construyen desde la decisión 55. Llave 15 multi-taller (tabla `shops`, `branch_id` en las reservas, página de reservas por taller, separación del sitio) se construye desde la decisión 57 (`blueprints/bike-garage/FASE-BIKE-GARAGE.md`), dentro de su cerca §2.3; multi-sucursal sigue fuera. El agente operador de WhatsApp **para el personal** se construye desde la decisión BG-D59 (serie W), con las siete escrituras que nombra y siempre con confirmación; el asistente de WhatsApp para clientes sigue fuera. Specs de navegador solo en `/taller` y, por excepción BG-D19, en `/<slug>/reservar`.
 7. Nunca marcar una tarea como hecha con una compuerta fallando, ni editar un comando de Verify para que pase.
 8. `branch_id` NOT NULL en toda tabla de operación, incluidas las de reserva desde BG-09.
 9. Nunca borrar una orden, línea, componente, aprobación, foto de informe, venta, compra, gasto ni movimiento: se marcan con `voided_at`.

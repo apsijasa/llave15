@@ -66,3 +66,15 @@ Reparto (`docs/BITACORA.md` §2): Claude escribe el encargo y revisa lo que vuel
 | C-02 | [Panel: pantalla y gráficos SVG](C-02-panel-pantalla.md) | BG-D55 | — | `c-02` |
 | C-03 | [Panel: reportes descargables](C-03-reportes-descargables.md) | BG-D56 | — | `c-03` |
 | C-04 | [Panel: metas de ingreso](C-04-metas-de-ingreso.md) | BG-D58 | `income_goals` | `c-04` |
+
+## Etapa W (diciembre 2026) — agente de WhatsApp para el personal
+
+Rama `feat/agente-whatsapp`; un pase a la vez; regla `.claude/rules/agent.md`; ventana `docs/ventanas/w-01-agente.md`. La única edición autorizada a una prueba existente en toda la serie es el conteo 41 → 42 de `tests/unit/permissions.test.ts` (BG-D59).
+
+| Id | Encargo | Decisión | Esquema | Tag |
+|---|---|---|---|---|
+| W-01 | [Esquema, entorno, cliente de OpenAI y firma de Meta](W-01-esquema-y-clientes.md) | BG-D59 | `agent_phones`, `agent_messages`, `agent_pending_actions` | `w-01` |
+| W-02 | [Identidad por teléfono, ingreso idempotente y webhook](W-02-webhook-y-telefonos.md) | BG-D59 | — | `w-02` |
+| W-03 | [Política, lecturas, bucle, orquestador y barredora](W-03-bucle-y-lecturas.md) | BG-D59 | — | `w-03` |
+| W-04 | [Escrituras de órdenes y reservas con confirmación](W-04-escrituras-con-confirmacion.md) | BG-D59 | — | `w-04` |
+| W-05 | [Pantalla `/taller/asistente`, menú, reglas y README](W-05-pantalla-y-documentacion.md) | BG-D59 | — | `w-05` |
