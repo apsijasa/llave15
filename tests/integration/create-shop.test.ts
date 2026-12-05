@@ -150,6 +150,13 @@ describe("createShop", () => {
     expect(login).toMatchObject({ ok: true, role: "owner" });
   });
 
+  it("la sucursal del taller nuevo nace en régimen neto (BG-D59)", async () => {
+    const result = await createShop(db, platform, input(), NOW);
+    if (!result.ok) throw new Error(JSON.stringify(result));
+    const [branch] = await db.select().from(branches).where(eq(branches.shopId, result.shopId));
+    expect(branch?.newOrderPricingMode).toBe("neto");
+  });
+
   it.each([
     ["plataforma", "slug"],
     ["taller-demo", "slug"],

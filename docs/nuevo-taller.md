@@ -46,7 +46,7 @@ Paso a paso para sumar un taller nuevo a la plataforma. Lo hace el administrador
 2. El dueño entra y ve solo su taller.
 3. En **Mi taller**, el dueño revisa sus datos, horarios, retiro y correo de avisos, y sube su logo: JPG o PNG de hasta 2 MB.
 4. En **Usuarios**, crea las cuentas de su equipo: administración, recepción y mecánicos.
-5. En **Catálogo**, ajusta los servicios y precios copiados.
+5. En **Catálogo**, ajusta los servicios y precios copiados. Los precios se ingresan **netos (sin IVA)**: el taller nace en el régimen "Precios netos + IVA" y la orden suma el 19% al cliente (BG-D59).
 
 ## Verificación
 

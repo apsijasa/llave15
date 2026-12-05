@@ -149,13 +149,14 @@ const notice = notices[Astro.url.searchParams.get("hecho") ?? ""] ?? "";
             {fieldErrors.mode && <p id="pricing-error" role="alert">{fieldErrors.mode}</p>}
           </fieldset>
           <p id="pricing-note" class="muted">Afecta solo a las órdenes creadas después del cambio. Antes de pasar a netos, confirma que los precios del catálogo y de los productos están cargados sin IVA.</p>
+          <p class="muted">Los precios del catálogo y de los productos se cargan sin IVA; con "Precios netos + IVA" la orden suma el 19% al cliente. "Precios finales" queda solo por compatibilidad con órdenes antiguas.</p>
           <button type="submit" class="btn">Guardar régimen</button>
         </form>
       </Card>
     )}
     <Card><div class="scroll-x">
       <table class="dense">
-        <caption>Servicios y precios en pesos chilenos de tu sucursal</caption>
+        <caption>Servicios y precios netos (sin IVA) en pesos chilenos de tu sucursal</caption>
         <thead><tr><th scope="col">Servicio</th><th scope="col">Duración</th><th scope="col">Estado</th>{BIKE_TYPES.map((type) => <th scope="col">{BIKE_TYPE_LABELS[type]}</th>)}</tr></thead>
         <tbody>
           {catalog.map((service) => (
@@ -194,10 +195,11 @@ const notice = notices[Astro.url.searchParams.get("hecho") ?? ""] ?? "";
           </div>
           <fieldset>
             <legend>Precios por tipo de bicicleta</legend>
+            <p class="muted">Ingresa los precios sin IVA. La orden suma el 19% al cliente.</p>
             <div class="fields catalog-price-fields">
               {BIKE_TYPES.map((type) => (
                 <div class="field">
-                  <label for={`price-${type}`}>Precio {BIKE_TYPE_LABELS[type]} (CLP)</label>
+                  <label for={`price-${type}`}>Precio neto {BIKE_TYPE_LABELS[type]} (CLP)</label>
                   <input id={`price-${type}`} name={`precio_${type}`} type="text" inputmode="decimal" placeholder="No aplica" value={values[`precio_${type}`] ?? ""} aria-invalid={Boolean(fieldErrors[`price-${type}`])} aria-describedby={fieldErrors[`price-${type}`] ? `price-error-${type}` : undefined} />
                   {fieldErrors[`price-${type}`] && <p id={`price-error-${type}`}>{fieldErrors[`price-${type}`]}</p>}
                 </div>

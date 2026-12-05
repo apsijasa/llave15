@@ -234,7 +234,13 @@ export async function createShop(
       if (!shop) throw new Error("No se pudo crear el taller.");
       const [branch] = await tx
         .insert(branches)
-        .values({ shopId: shop.id, name: settings.locality, createdAt: now, updatedAt: now })
+        .values({
+          shopId: shop.id,
+          name: settings.locality,
+          newOrderPricingMode: "neto",
+          createdAt: now,
+          updatedAt: now,
+        })
         .returning({ id: branches.id });
       if (!branch) throw new Error("No se pudo crear la sucursal.");
       await tx.insert(users).values({
