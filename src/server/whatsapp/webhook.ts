@@ -1,6 +1,7 @@
 import { EnvError, getWhatsAppInboundEnv, getWhatsAppSendEnv } from "../../lib/env.ts";
 import { errorMessage, log } from "../../lib/log.ts";
 import { ingestInbound } from "../agent/inbox.ts";
+import { agentRunner } from "../agent/process.ts";
 import { jsonResponse } from "../api/handlers.ts";
 import type { AppDb } from "../db/client.ts";
 import { challengeResponse, extractInbound, inboundSchema, verifySignature } from "./inbound.ts";
@@ -25,11 +26,11 @@ export type WebhookDeps = {
   runner: AgentRunner;
 };
 
-/** W-02: ingresa sin responder. W-03 lo reemplaza por el bucle real. */
+/** Ingresa sin responder; sirve a las pruebas del webhook. En producción corre `agentRunner`. */
 export const noopRunner: AgentRunner = async () => ({ answered: 0, failed: 0 });
 
 export function defaultWebhookDeps(): WebhookDeps {
-  return { runner: noopRunner };
+  return { runner: agentRunner };
 }
 
 const NO_STORE = { "cache-control": "no-store" };

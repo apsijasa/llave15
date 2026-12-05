@@ -22,7 +22,11 @@ export function isAuthorizedTask(header: string | null, secret: string | undefin
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
 
-function taskGuard(request: Request, task: string, suppliedSecret?: string): Response | null {
+export function taskGuard(
+  request: Request,
+  task: string,
+  suppliedSecret?: string,
+): Response | null {
   if (request.method !== "POST") {
     return jsonResponse(405, { ok: false, error: "method_not_allowed" });
   }
