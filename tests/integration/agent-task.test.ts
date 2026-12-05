@@ -114,10 +114,27 @@ describe("barredora del agente", () => {
       .update(agentMessages)
       .set({ status: "answered", createdAt: minutesAgo(40 * 24 * 60) })
       .where(eq(agentMessages.id, old.messageId));
+    // Una confirmación vencida de otro teléfono (sin mensajes atrasados): la expira la barredora.
+    const [other] = await test.db
+      .insert(users)
+      .values({
+        branchId: owner.branchId,
+        email: "otra@example.cl",
+        passwordHash: "x",
+        name: "Otra Dueña",
+        role: "owner",
+      })
+      .returning({ id: users.id, email: users.email, name: users.name });
+    if (!other) throw new Error("Falta la otra dueña");
+    const otherPhoneId = await linkPhone(
+      test.db,
+      { ...other, role: "owner", branchId: owner.branchId },
+      "+56987654321",
+    );
     await test.db.insert(agentPendingActions).values({
       branchId: owner.branchId,
-      phoneId,
-      userId: owner.id,
+      phoneId: otherPhoneId,
+      userId: other.id,
       messageId: old.messageId,
       tool: "anotar_orden",
       args: {},
