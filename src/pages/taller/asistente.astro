@@ -1,0 +1,250 @@
+---
+import { z } from "zod";
+import Card from "../../components/taller/Card.astro";
+import PageHeader from "../../components/taller/PageHeader.astro";
+import TallerLayout from "../../layouts/TallerLayout.astro";
+import { PLATFORM } from "../../lib/platform.ts";
+import {
+  linkAgentPhone,
+  listAgentPhones,
+  unlinkAgentPhone,
+} from "../../server/agent/auth-phone.ts";
+import { agentChannelStatus } from "../../server/agent/channel-status.ts";
+import { recentAgentMessages } from "../../server/agent/inbox.ts";
+import { isAllowedOrigin } from "../../server/api/handlers.ts";
+import { loginRedirect, requireAdmin, SESSION_COOKIE } from "../../server/auth/admin-auth.ts";
+import { can, forbiddenResponse, isRole } from "../../server/auth/permissions.ts";
+import { getDb } from "../../server/db/client.ts";
+import { listUsers } from "../../server/taller/users.ts";
+
+export const prerender = false;
+
+const db = getDb();
+const now = new Date();
+const user = await requireAdmin(db, Astro.cookies.get(SESSION_COOKIE)?.value, now);
+if (!user) {
+  const response = Astro.redirect(loginRedirect(Astro.url.pathname), 303);
+  response.headers.set("cache-control", "no-store");
+  return response;
+}
+if (!can(user.role, "shop.manage")) return forbiddenResponse();
+Astro.response.headers.set("cache-control", "no-store");
+const PATH = "/taller/asistente";
+
+const formSchema = z.discriminatedUnion("accion", [
+  z.object({
+    accion: z.literal("enlazar"),
+    userId: z.string().trim().min(1),
+    phone: z.string().trim().min(1).max(40),
+    label: z.string().trim().max(60).optional().default(""),
+  }),
+  z.object({ accion: z.literal("quitar"), id: z.string().trim().min(1) }),
+]);
+const notices: Record<string, string> = {
+  enlazar: "Teléfono enlazado.",
+  quitar: "Teléfono quitado.",
+};
+const linkErrors: Record<string, string> = {
+  validation_error: "Escribe un teléfono válido con código de país.",
+  phone_taken: "Ese teléfono ya está enlazado.",
+  user_not_found: "Ese usuario no puede usar el asistente.",
+  user_without_permission: "Ese usuario no puede usar el asistente.",
+  not_found: "No encontramos ese teléfono en tu taller.",
+};
+let error = "";
+let phoneError = "";
+let posted = { userId: "", phone: "", label: "" };
+
+if (Astro.request.method === "POST") {
+  if (!isAllowedOrigin(Astro.request)) return forbiddenResponse();
+  const form = await Astro.request.formData();
+  const parsed = formSchema.safeParse(Object.fromEntries(form));
+  posted = {
+    userId: String(form.get("userId") ?? ""),
+    phone: String(form.get("phone") ?? ""),
+    label: String(form.get("label") ?? ""),
+  };
+  if (!parsed.success) {
+    Astro.response.status = 422;
+    phoneError = linkErrors.validation_error ?? "";
+    error = "Revisa los datos del formulario.";
+  } else {
+    const result =
+      parsed.data.accion === "enlazar"
+        ? await linkAgentPhone(db, user, parsed.data, now)
+        : await unlinkAgentPhone(db, user, { id: parsed.data.id }, now);
+    if (result.ok) {
+      return new Response(null, {
+        status: 303,
+        headers: { location: `${PATH}?hecho=${parsed.data.accion}`, "cache-control": "no-store" },
+      });
+    }
+    if (result.code === "forbidden") return forbiddenResponse();
+    Astro.response.status = result.code === "not_found" ? 404 : 422;
+    error = linkErrors[result.code] ?? "No se pudo guardar.";
+    if (parsed.data.accion === "enlazar") phoneError = error;
+  }
+}
+
+const status = agentChannelStatus();
+const phones = await listAgentPhones(db, user);
+const listed = await listUsers(db, user);
+const eligible = listed.ok
+  ? listed.users.filter(
+      (member) => member.isActive && isRole(member.role) && can(member.role, "agent.use"),
+    )
+  : [];
+const messages = await recentAgentMessages(db, user);
+const notice = notices[Astro.url.searchParams.get("hecho") ?? ""];
+const dateFormat = new Intl.DateTimeFormat("es-CL", {
+  dateStyle: "short",
+  timeStyle: "short",
+  timeZone: "America/Santiago",
+});
+const yesNo = (value: boolean) => ({
+  status: value ? "activo" : "suspendido",
+  value: value ? "Sí" : "No",
+});
+const channel = [
+  { label: "Proveedor de IA", ...yesNo(status.provider) },
+  { label: "WhatsApp (envío)", ...yesNo(status.sending) },
+  { label: "Webhook", ...yesNo(status.webhook) },
+];
+const missing = !(status.provider && status.sending && status.webhook);
+const messageStatus: Record<string, string> = {
+  received: "Recibido",
+  processing: "Procesando",
+  answered: "Respondido",
+  failed: "Falló",
+  ignored: "Ignorado",
+  sent: "Enviado",
+};
+---
+
+<TallerLayout title={`Asistente de WhatsApp — ${PLATFORM.name}`} description="Estado del asistente de WhatsApp del personal, teléfonos enlazados y últimos mensajes." path={PATH} user={user}>
+  <div class="stack">
+    <PageHeader title="Asistente de WhatsApp" subtitle="El personal autorizado le escribe por WhatsApp al asistente y este consulta y propone acciones sobre el taller; cada acción se confirma antes de ejecutarse." />
+    {notice && <p role="status">{notice}</p>}
+    {error && <p role="alert" id="form-error">{error}</p>}
+
+    <Card title="Canal" id="canal">
+      <dl class="data agent-channel">
+        {channel.map((row) => (
+          <div>
+            <dt>{row.label}</dt>
+            <dd><span class={`status status--${row.status}`}>{row.value}</span></dd>
+          </div>
+        ))}
+      </dl>
+      {missing && <p class="muted">Falta configurar en Secrets; ve la ventana <code>docs/ventanas/w-01-agente.md</code>.</p>}
+    </Card>
+
+    <Card title="Teléfonos enlazados" id="telefonos">
+      <div class="scroll-x">
+        <table class="dense">
+          <caption>Teléfonos que pueden hablar con el asistente</caption>
+          <thead><tr><th scope="col">Usuario</th><th scope="col">Teléfono</th><th scope="col">Etiqueta</th><th scope="col">Último mensaje</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
+          <tbody>
+            {phones.map((phone) => (
+              <tr>
+                <th scope="row">{phone.userName}</th>
+                <td>{phone.phoneMasked}</td>
+                <td>{phone.label || "—"}</td>
+                <td>{phone.lastSeenAt ? <time datetime={phone.lastSeenAt.toISOString()}>{dateFormat.format(phone.lastSeenAt)}</time> : "—"}</td>
+                <td><span class={`status status--${phone.isActive ? "activo" : "suspendido"}`}>{phone.isActive ? "Activo" : "Inactivo"}</span></td>
+                <td>
+                  {phone.isActive && (
+                    <form method="post" action={PATH}>
+                      <input type="hidden" name="accion" value="quitar" />
+                      <input type="hidden" name="id" value={phone.id} />
+                      <button type="submit" class="btn ghost">Quitar</button>
+                    </form>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {phones.length === 0 && <tr><td class="muted" colspan="6">Aún no hay teléfonos enlazados. Enlaza el tuyo para empezar.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <form method="post" action={PATH} class="agent-link">
+        <h3>Enlazar teléfono</h3>
+        <input type="hidden" name="accion" value="enlazar" />
+        <div class="fields">
+          <div class="field">
+            <label for="link-user">Usuario</label>
+            <select id="link-user" name="userId" required>
+              {eligible.map((member) => <option value={member.id} selected={member.id === (posted.userId || user.id)}>{member.name}</option>)}
+            </select>
+          </div>
+          <div class="field">
+            <label for="link-phone">Teléfono</label>
+            <input id="link-phone" name="phone" inputmode="tel" autocomplete="tel" required value={posted.phone} aria-invalid={Boolean(phoneError)} aria-describedby={phoneError ? "link-phone-error" : "link-phone-help"} />
+            <p class="muted" id="link-phone-help">Con código de país, por ejemplo +56 9 1234 5678</p>
+            {phoneError && <p class="field-error" id="link-phone-error">{phoneError}</p>}
+          </div>
+          <div class="field">
+            <label for="link-label">Etiqueta</label>
+            <input id="link-label" name="label" maxlength="60" value={posted.label} placeholder="Opcional" />
+          </div>
+        </div>
+        <button type="submit" class="btn">Enlazar</button>
+      </form>
+    </Card>
+
+    <Card title="Últimos mensajes" id="mensajes">
+      <div class="scroll-x">
+        <table class="dense agent-messages">
+          <caption>Últimos 20 mensajes del asistente en tu taller</caption>
+          <thead><tr><th scope="col">Fecha y hora</th><th scope="col">Dirección</th><th scope="col">Usuario</th><th scope="col">Estado</th><th scope="col">Tokens</th><th scope="col">Texto</th></tr></thead>
+          <tbody>
+            {messages.map((message) => (
+              <tr>
+                <td><time datetime={message.createdAt.toISOString()}>{dateFormat.format(message.createdAt)}</time></td>
+                <td>{message.direction === "in" ? "↓ Entrada" : "↑ Respuesta"}</td>
+                <td>{message.userName ?? "—"}</td>
+                <td><span class={`status status--${message.status === "failed" ? "suspendido" : message.status === "answered" || message.status === "sent" ? "activo" : "creado"}`}>{messageStatus[message.status] ?? message.status}{message.errorCode ? ` (${message.errorCode})` : ""}</span></td>
+                <td class="num">{message.direction === "out" ? `${message.tokensIn} + ${message.tokensOut}` : "—"}</td>
+                <td class="agent-body">{message.body}</td>
+              </tr>
+            ))}
+            {messages.length === 0 && <tr><td class="muted" colspan="6">Todavía no hay mensajes.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  </div>
+</TallerLayout>
+
+<style is:global>
+  .taller .agent-channel {
+    display: grid;
+    gap: 8px;
+  }
+  .taller .agent-channel > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding-block: 4px;
+    border-block-end: 1px solid var(--rule);
+  }
+  .taller .agent-link {
+    display: grid;
+    gap: 12px;
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--rule);
+  }
+  .taller .agent-link h3 {
+    font-size: 1rem;
+  }
+  .taller .agent-messages .num {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .taller .agent-body {
+    max-inline-size: 36ch;
+    overflow-wrap: anywhere;
+    color: var(--ink-2);
+  }
+</style>

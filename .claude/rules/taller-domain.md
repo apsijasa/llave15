@@ -29,3 +29,4 @@ paths:
 - Los costos existen desde la fase 2 (decisión 55): `cost_clp`, `unit_cost_clp`, `fee_clp` y `net_clp` solo salen de `src/server/**` para roles con `costs.view` (dueño y administración); sin ese permiso un costo con valor se omite (la clave no aparece); un costo `null` de una línea sin producto se deja tal cual (F2-D28). Cada función que los devuelve tiene una prueba de omisión por rol; el mecánico nunca los recibe.
 
 - IA fuera de la biblioteca solo con decisión registrada (F2-D34): el extractor se inyecta, nunca se llama dentro de una transacción, su salida se normaliza y se guarda sin datos del comprador, y la cuota vive en `rules.ts`.
+- El agente de WhatsApp (`src/server/agent/**`) solo llama a funciones de este módulo con el `SessionUser` real; ninguna función del dominio sabe que existe. Las escrituras por ese canal son las siete de BG-D59 y pasan por `agent_pending_actions`.

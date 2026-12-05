@@ -2,7 +2,11 @@ import { and, asc, desc, eq, gt, gte, inArray, isNull, sql } from "drizzle-orm";
 import { log } from "../../lib/log.ts";
 import { TIMEZONE, localToday } from "../../lib/time.ts";
 import type { AppDb } from "../db/client.ts";
+import type { SessionUser } from "../auth/admin-auth.ts";
+import { can } from "../auth/permissions.ts";
 import { agentMessages, agentPhones } from "../db/schema-agent.ts";
+import { users } from "../db/schema.ts";
+import { redactDetails } from "../taller/audit.ts";
 import type { InboundText } from "../whatsapp/inbound.ts";
 import { type AgentIdentity, phoneHash, resolveAgentUser } from "./auth-phone.ts";
 import {
@@ -243,4 +247,54 @@ export function markFailed(db: AppDb, id: string, code: string, now: Date): Prom
 
 export function markIgnored(db: AppDb, id: string, code: string, now: Date): Promise<void> {
   return setStatus(db, id, "ignored", code, now);
+}
+
+export type RecentAgentMessage = {
+  id: string;
+  createdAt: Date;
+  direction: string;
+  status: string;
+  userName: string | null;
+  tokensIn: number;
+  tokensOut: number;
+  /** Ya pasado por `redactDetails` y recortado; purgado → aviso de retención. */
+  body: string;
+  errorCode: string | null;
+};
+
+const BODY_MAX = 160;
+export const PURGED_BODY_TEXT = "(texto borrado por retención)";
+
+function presentBody(body: string, purgedAt: Date | null): string {
+  if (purgedAt) return PURGED_BODY_TEXT;
+  const redacted = String(redactDetails(body));
+  return redacted.length > BODY_MAX ? `${redacted.slice(0, BODY_MAX)}…` : redacted;
+}
+
+/** Los últimos mensajes de la sucursal para `/taller/asistente`; `[]` sin `shop.manage`. */
+export async function recentAgentMessages(
+  db: AppDb,
+  actor: SessionUser,
+  limit = 20,
+): Promise<RecentAgentMessage[]> {
+  if (!can(actor.role, "shop.manage")) return [];
+  const rows = await db
+    .select({
+      id: agentMessages.id,
+      createdAt: agentMessages.createdAt,
+      direction: agentMessages.direction,
+      status: agentMessages.status,
+      userName: users.name,
+      tokensIn: agentMessages.tokensIn,
+      tokensOut: agentMessages.tokensOut,
+      body: agentMessages.body,
+      purgedAt: agentMessages.purgedAt,
+      errorCode: agentMessages.errorCode,
+    })
+    .from(agentMessages)
+    .leftJoin(users, eq(users.id, agentMessages.userId))
+    .where(eq(agentMessages.branchId, actor.branchId))
+    .orderBy(desc(agentMessages.createdAt), desc(agentMessages.direction))
+    .limit(limit);
+  return rows.map(({ purgedAt, body, ...row }) => ({ ...row, body: presentBody(body, purgedAt) }));
 }
