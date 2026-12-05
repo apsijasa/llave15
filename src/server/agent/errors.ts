@@ -28,6 +28,12 @@ const TEXTS: Record<string, string> = {
   user_not_found: "No encontré a esa persona en el taller.",
   user_without_permission: "Esa persona no tiene permiso para usar el asistente.",
   phone_taken: "Ese teléfono ya está enlazado.",
+  reception_pending:
+    "Esa orden todavía no terminó su recepción: completa la firma y las fotos en la tablet antes de cambiar su estado.",
+  balance_pending: "Esa orden tiene saldo pendiente; el pago se registra en la tablet.",
+  ambiguous: "Hay más de una coincidencia; dime cuál con el nombre completo.",
+  not_reschedulable: "Esa reserva ya no se puede reprogramar.",
+  unchanged: "La reserva ya estaba en esa fecha y hora.",
   expired: "La acción pendiente venció. Pídemela de nuevo si todavía la quieres.",
 };
 

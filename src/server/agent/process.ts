@@ -8,35 +8,18 @@ import { postText, splitForWhatsApp } from "../whatsapp/text.ts";
 import type { TextSender } from "../whatsapp/text.ts";
 import type { AgentRunner } from "../whatsapp/webhook.ts";
 import { type AgentIdentity, phoneHash, resolveAgentUser } from "./auth-phone.ts";
+import { pendingFor, proposeAction, resolvePending } from "./confirm.ts";
 import { userTextForCode } from "./errors.ts";
 import { type ClaimedMessage, claimNext, markFailed, markIgnored, recordReply } from "./inbox.ts";
 import { runAgentTurn } from "./loop.ts";
-import type { TurnDeps, TurnOptions, TurnResult } from "./loop.ts";
+import type { TurnDeps, TurnResult } from "./loop.ts";
 import { agentModelFromEnv } from "./openai-client.ts";
 import { AGENT_REPLY_WINDOW_HOURS, PROMPT_VERSION } from "./rules.ts";
 
-/** Orquestador: reclama, resuelve la identidad, corre el turno, envía y registra. Sin transacción propia. */
+/** Orquestador: reclama, resuelve la identidad y la confirmación, corre el turno, envía y registra. */
 
 export type AgentDeps = TurnDeps & { sender: TextSender };
 export type ProcessTotals = { answered: number; failed: number };
-
-/** Gancho de W-04: decide antes del turno (acción pendiente) y agrega las herramientas de escritura. */
-export type ProcessHooks = {
-  beforeTurn?: (
-    db: AppDb,
-    identity: AgentIdentity,
-    claimed: ClaimedMessage,
-    deps: AgentDeps,
-    now: Date,
-  ) => Promise<{ reply: string } | { options: TurnOptions }>;
-  afterTurn?: (
-    db: AppDb,
-    identity: AgentIdentity,
-    claimed: ClaimedMessage,
-    result: TurnResult,
-    now: Date,
-  ) => Promise<string>;
-};
 
 class SendError extends Error {
   readonly code = "send_failed";
@@ -74,33 +57,45 @@ function codeOf(error: unknown): string {
   return "internal_error";
 }
 
+/** Primero la confirmación pendiente (sin modelo); si no la hay o no decide, el turno del modelo. */
+async function decide(
+  db: AppDb,
+  identity: AgentIdentity,
+  claimed: ClaimedMessage,
+  deps: AgentDeps,
+  now: Date,
+): Promise<TurnResult> {
+  const pending = await pendingFor(db, identity.phoneId, now);
+  let prefix = "";
+  if (pending) {
+    const resolution = await resolvePending(db, identity, pending, claimed.body, now);
+    if (resolution.handled) {
+      return {
+        reply: resolution.reply,
+        tokensIn: 0,
+        tokensOut: 0,
+        steps: [{ tool: "confirm", args: { tool: pending.tool }, ms: 0, ok: true }],
+        finish: "confirm",
+        ms: 0,
+      };
+    }
+    prefix = resolution.prefix;
+  }
+  const result = await runAgentTurn(db, identity, claimed, deps, now);
+  const reply = result.proposal
+    ? await proposeAction(db, identity, claimed.id, result.proposal, now)
+    : result.reply;
+  return { ...result, reply: `${prefix}${reply}` };
+}
+
 async function answer(
   db: AppDb,
   identity: AgentIdentity,
   claimed: ClaimedMessage,
   deps: AgentDeps,
   now: Date,
-  hooks: ProcessHooks,
 ): Promise<void> {
-  const decided = hooks.beforeTurn
-    ? await hooks.beforeTurn(db, identity, claimed, deps, now)
-    : { options: {} };
-  let result: TurnResult;
-  if ("reply" in decided) {
-    result = {
-      reply: decided.reply,
-      tokensIn: 0,
-      tokensOut: 0,
-      steps: [],
-      finish: "server",
-      ms: 0,
-    };
-  } else {
-    result = await runAgentTurn(db, identity, claimed, deps, now, decided.options);
-    if (hooks.afterTurn) {
-      result = { ...result, reply: await hooks.afterTurn(db, identity, claimed, result, now) };
-    }
-  }
+  const result = await decide(db, identity, claimed, deps, now);
   const wamid = await send(deps, identity.phoneE164, result.reply);
   await recordReply(
     db,
@@ -162,7 +157,6 @@ export async function processInbound(
   phoneId: string,
   deps: AgentDeps,
   now: Date,
-  hooks: ProcessHooks = {},
 ): Promise<ProcessTotals> {
   const totals: ProcessTotals = { answered: 0, failed: 0 };
   const phoneE164 = await phoneOf(db, phoneId);
@@ -173,7 +167,7 @@ export async function processInbound(
     else if (windowClosed(claimed, now)) await markIgnored(db, claimed.id, "window_closed", now);
     else {
       try {
-        await answer(db, identity, claimed, deps, now, hooks);
+        await answer(db, identity, claimed, deps, now);
         totals.answered += 1;
       } catch (error) {
         await fail(db, identity, claimed, deps, error, now);

@@ -37,7 +37,7 @@ export function buildSystemPrompt(ctx: PromptContext): string {
   ];
   if (ctx.writesEnabled) {
     lines.push(
-      "Puedes proponer acciones (cambiar estado, asignar mecánico, anotar, reservar, cancelar o reprogramar una reserva, iniciar una recepción): el sistema pedirá confirmación antes de ejecutarlas. Nunca digas que una acción ya se hizo si la herramienta no lo confirmó.",
+      "Para actuar (cambiar estado, asignar, anotar, reservar, cancelar, reprogramar, recibir una bici) llama a la herramienta con los datos completos; el sistema le pedirá confirmación a la persona. Nunca digas que algo ya se hizo: el sistema lo confirma. Si falta un dato (hora, teléfono), pregúntalo antes de llamar.",
     );
   } else {
     lines.push(

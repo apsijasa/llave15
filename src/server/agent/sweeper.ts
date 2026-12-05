@@ -1,7 +1,7 @@
 import { and, eq, isNull, lt } from "drizzle-orm";
 import type { AppDb } from "../db/client.ts";
 import { agentMessages, agentPendingActions } from "../db/schema-agent.ts";
-import { type AgentDeps, type ProcessHooks, processInbound } from "./process.ts";
+import { type AgentDeps, processInbound } from "./process.ts";
 import { AGENT_PROCESSING_STALE_MINUTES, AGENT_RETENTION_DAYS } from "./rules.ts";
 
 /** Barredora de `/api/tareas/agente`: retoma, expira y purga. Nunca borra filas. */
@@ -61,16 +61,11 @@ async function purgeOld(db: AppDb, now: Date): Promise<number> {
   return rows.length;
 }
 
-export async function sweepAgent(
-  db: AppDb,
-  now: Date,
-  deps: AgentDeps,
-  hooks: ProcessHooks = {},
-): Promise<SweepTotals> {
+export async function sweepAgent(db: AppDb, now: Date, deps: AgentDeps): Promise<SweepTotals> {
   const totals: SweepTotals = { requeued: 0, answered: 0, failed: 0, expired: 0, purged: 0 };
   totals.requeued = await requeueStale(db, now);
   for (const { phoneId } of await phonesWithBacklog(db, now)) {
-    const processed = await processInbound(db, phoneId, deps, now, hooks);
+    const processed = await processInbound(db, phoneId, deps, now);
     totals.answered += processed.answered;
     totals.failed += processed.failed;
   }

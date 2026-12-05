@@ -13,6 +13,8 @@ import { AGENT_MAX_TOOL_ROUNDS, AGENT_TURN_BUDGET_MS } from "./rules.ts";
 import type { ToolDef } from "./tool-schema.ts";
 import { READ_TOOLS, runReadTool } from "./tools-read.ts";
 import type { ToolRun } from "./tools-read.ts";
+import { describeWriteAction, WRITE_TOOL_DEFS } from "./tools-write.ts";
+import type { WriteProposal } from "./tools-write.ts";
 
 /** Bucle de herramientas sobre el modelo; nunca dentro de una transacción. */
 
@@ -25,19 +27,20 @@ export type TurnResult = {
   steps: StepLog[];
   finish: string;
   ms: number;
+  /** Una escritura validada que espera confirmación; `reply` viene vacío. */
+  proposal?: WriteProposal;
 };
 export type TurnOptions = {
   hasPending?: boolean;
-  /** Gancho de W-04: una herramienta que no es de lectura. `null` deja `tool_not_found`. */
-  onOtherTool?: (call: ToolCall) => Promise<ToolRun | null>;
-  extraTools?: readonly ToolDef<unknown>[];
+  /** Herramientas de escritura publicadas al modelo; `[]` las apaga. Por defecto, las siete. */
+  writeTools?: readonly ToolDef<unknown>[];
 };
 
 async function systemPrompt(
   db: AppDb,
   identity: AgentIdentity,
   now: Date,
-  options: TurnOptions,
+  options: Required<TurnOptions>,
 ): Promise<string> {
   const profile = await profileForBranch(db, identity.user.branchId);
   return buildSystemPrompt({
@@ -46,8 +49,8 @@ async function systemPrompt(
     roleLabel: roleLabelFor(identity.user.role),
     today: localToday(now),
     localTime: DateTime.fromJSDate(now).setZone(TIMEZONE).toFormat("HH:mm"),
-    hasPending: options.hasPending ?? false,
-    writesEnabled: (options.extraTools?.length ?? 0) > 0,
+    hasPending: options.hasPending,
+    writesEnabled: options.writeTools.length > 0,
   });
 }
 
@@ -56,7 +59,7 @@ async function initialItems(
   identity: AgentIdentity,
   inbound: TurnInbound,
   now: Date,
-  options: TurnOptions,
+  options: Required<TurnOptions>,
 ): Promise<ChatItem[]> {
   const [system, window] = await Promise.all([
     systemPrompt(db, identity, now, options),
@@ -76,25 +79,48 @@ async function initialItems(
   ];
 }
 
+type Dispatched = { run: ToolRun; proposal?: WriteProposal };
+
+/** Lectura: se ejecuta y vuelve al modelo. Escritura: se describe; si vale, corta el turno. */
 async function dispatch(
   db: AppDb,
   identity: AgentIdentity,
   call: ToolCall,
   now: Date,
   deps: TurnDeps,
-  options: TurnOptions,
-): Promise<ToolRun> {
+  options: Required<TurnOptions>,
+): Promise<Dispatched> {
   if (READ_TOOLS.some((tool) => tool.name === call.name)) {
-    return runReadTool(db, identity.user, call, now, { library: deps.library });
+    return { run: await runReadTool(db, identity.user, call, now, { library: deps.library }) };
   }
-  const other = options.onOtherTool ? await options.onOtherTool(call) : null;
-  return (
-    other ?? {
-      output: JSON.stringify({ error: "tool_not_found" }),
-      ok: false,
-      code: "tool_not_found",
+  if (options.writeTools.some((tool) => tool.name === call.name)) {
+    const described = await describeWriteAction(db, identity.user, call.name, call.arguments, now);
+    if (described.ok) {
+      return {
+        run: { output: JSON.stringify({ pendiente: true }), ok: true },
+        proposal: described.proposal,
+      };
     }
-  );
+    const { code, detail } = described;
+    return {
+      run: {
+        output: JSON.stringify({ error: code, ...(detail ? { detalle: detail } : {}) }),
+        ok: false,
+        code,
+      },
+    };
+  }
+  return {
+    run: { output: JSON.stringify({ error: "tool_not_found" }), ok: false, code: "tool_not_found" },
+  };
+}
+
+function parseOrRaw(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return raw;
+  }
 }
 
 /**
@@ -110,24 +136,32 @@ export async function runAgentTurn(
   now: Date,
   options: TurnOptions = {},
 ): Promise<TurnResult> {
+  const resolved: Required<TurnOptions> = {
+    hasPending: options.hasPending ?? false,
+    writeTools: options.writeTools ?? WRITE_TOOL_DEFS,
+  };
   const started = Date.now();
   const deadline = started + AGENT_TURN_BUDGET_MS;
-  const items = await initialItems(db, identity, inbound, now, options);
-  const tools = [...READ_TOOLS, ...(options.extraTools ?? [])];
+  const items = await initialItems(db, identity, inbound, now, resolved);
+  const tools = [...READ_TOOLS, ...resolved.writeTools];
   const totals = { tokensIn: 0, tokensOut: 0 };
   const steps: StepLog[] = [];
-  const done = (reply: string, finish: string): TurnResult => ({
+  const done = (reply: string, finish: string, proposal?: WriteProposal): TurnResult => ({
     reply,
     ...totals,
     steps,
     finish,
     ms: Date.now() - started,
+    ...(proposal ? { proposal } : {}),
   });
   for (let round = 0; round < AGENT_MAX_TOOL_ROUNDS; round++) {
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
-    const signal = AbortSignal.timeout(Math.max(1000, remaining));
-    const step = await deps.model.step(items, tools, signal);
+    const step = await deps.model.step(
+      items,
+      tools,
+      AbortSignal.timeout(Math.max(1000, remaining)),
+    );
     totals.tokensIn += step.tokensIn;
     totals.tokensOut += step.tokensOut;
     if (step.finish === "stop") return done(step.text, "stop");
@@ -139,7 +173,7 @@ export async function runAgentTurn(
     }
     for (const call of step.toolCalls) {
       const toolStarted = Date.now();
-      const run = await dispatch(db, identity, call, now, deps, options);
+      const { run, proposal } = await dispatch(db, identity, call, now, deps, resolved);
       steps.push(
         stepForLog({
           tool: call.name,
@@ -149,6 +183,7 @@ export async function runAgentTurn(
           ...(run.code ? { code: run.code } : {}),
         }),
       );
+      if (proposal) return done("", "proposal", proposal);
       items.push(
         { type: "function_call", callId: call.callId, name: call.name, arguments: call.arguments },
         { type: "function_call_output", callId: call.callId, output: run.output },
@@ -156,12 +191,4 @@ export async function runAgentTurn(
     }
   }
   return done(userTextForCode("budget"), "budget");
-}
-
-function parseOrRaw(raw: string): unknown {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return raw;
-  }
 }
