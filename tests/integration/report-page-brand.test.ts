@@ -122,7 +122,8 @@ it("el informe público lleva el logo una sola vez, antes del título", async ()
   const html = await render(await seedReport());
   expect(html.split(LOGO)).toHaveLength(2);
   expect(html.indexOf(LOGO)).toBeLessThan(html.indexOf("<h1"));
-  expect(html).toContain("Av. Kennedy 7666, Vitacura · info@vectorbikes.cl");
+  expect(html).toContain("Av. Kennedy 7666, Vitacura");
+  expect(html).toContain('href="mailto:info@vectorbikes.cl"');
 });
 
 it("un enlace no válido no muestra el logo", async () => {

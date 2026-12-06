@@ -1,0 +1,25 @@
+---
+import "../../styles/report.css";
+import { formatReportDateTime } from "../../lib/report-format.ts";
+import type { ReportViewSnapshot } from "./types.ts";
+
+interface Props {
+  snapshot: ReportViewSnapshot;
+  shopName: string;
+  logoPath: string | null;
+}
+const { snapshot, shopName, logoPath } = Astro.props;
+const delivered = snapshot.deliveredAt;
+---
+
+<div class="report-head">
+  <div class="report-head-id">
+    {logoPath && <img src={logoPath} alt={shopName} class="report-head-logo" height="72" />}
+    <p class="report-label">{shopName} · Informe de servicio</p>
+    <h1>{snapshot.bike.brand} {snapshot.bike.model}</h1>
+    <p class="report-head-order">{snapshot.orderNumber} · {snapshot.customerFirstName}</p>
+  </div>
+  <p class={delivered ? "report-state report-state--delivered" : "report-state"}>
+    {delivered ? `Entregada el ${formatReportDateTime(delivered)}` : "Entrega pendiente"}
+  </p>
+</div>

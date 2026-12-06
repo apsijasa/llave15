@@ -51,9 +51,14 @@ it.each([{ certifications: [] }, { certifications: ["Shimano Service Center", "S
     const html = await render(certifications);
     // El logo va en la página pública del informe, no en el componente compartido con el taller.
     expect(html).not.toContain("/brand/");
-    expect(html).toContain(
-      "Vector Bikes · Av. Kennedy 7666, Vitacura · info@vectorbikes.cl · +56 9 8509 5780",
-    );
+    for (const value of [
+      "Vector Bikes",
+      "Av. Kennedy 7666, Vitacura",
+      'href="mailto:info@vectorbikes.cl"',
+      'href="tel:+56985095780"',
+      "+56 9 8509 5780",
+    ])
+      expect(html).toContain(value);
     expect(html.indexOf("info@vectorbikes.cl")).toBeGreaterThan(html.indexOf("Total"));
     expect(html).not.toMatch(/<header\b|<footer\b/);
     if (certifications.length) {

@@ -195,10 +195,10 @@ it("genera por POST, guarda el plan y lo muestra con el logo en el informe públ
   expect(page.headers.get("referrer-policy")).toBe("no-referrer");
   const body = await page.text();
   expect(body).toContain("Próxima mantención sugerida");
-  expect(body).toContain("12 de mayo de 2027");
+  expect(body).toContain("12 may 2027");
   expect(body).toContain(FIELDS.nextMaintenanceNote);
-  expect(body.indexOf("Próxima mantención sugerida")).toBeGreaterThan(
-    body.indexOf("Próximas revisiones"),
+  expect(body.indexOf("Próxima mantención sugerida")).toBeLessThan(
+    body.indexOf("Datos de la bicicleta"),
   );
   expect(body.indexOf("/vector-bikes/logo")).toBeLessThan(body.indexOf("<h1"));
   expect(JSON.stringify(info.mock.calls)).not.toContain(token);

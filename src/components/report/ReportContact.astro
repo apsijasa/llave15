@@ -1,0 +1,23 @@
+---
+import type { ReportBrand } from "./types.ts";
+
+interface Props {
+  brand: ReportBrand;
+  footerLine?: string;
+}
+const { brand, footerLine } = Astro.props;
+const tel = brand.phone ? `tel:${brand.phone.replace(/[^\d+]/g, "")}` : null;
+---
+
+<section class="report-contact" aria-label="Contacto del taller">
+  <div>
+    <p class="report-contact-name">{brand.name}</p>
+    <p>{brand.addressShort}</p>
+    <p class="report-links">
+      <a href={`mailto:${brand.email}`}>{brand.email}</a>
+      {tel ? <a href={tel}>{brand.phoneDisplay}</a> : <span>{brand.phoneDisplay}</span>}
+    </p>
+    {brand.certifications.length > 0 && <p>Certificaciones: {brand.certifications.join(" · ")}</p>}
+    {footerLine && <p class="report-label">{footerLine}</p>}
+  </div>
+</section>

@@ -1,0 +1,19 @@
+---
+import { bikeFacts } from "../../lib/report-format.ts";
+import type { ReportViewSnapshot } from "./types.ts";
+
+interface Props {
+  bike: ReportViewSnapshot["bike"];
+}
+const { bike } = Astro.props;
+const { filled, missing } = bikeFacts(bike);
+---
+
+<section class="report-card" aria-labelledby="report-bike">
+  <h2 id="report-bike" class="report-title">Datos de la bicicleta</h2>
+  <dl class="report-facts">
+    <div><dt class="report-label">Marca y modelo</dt><dd>{bike.brand} {bike.model}</dd></div>
+    {filled.map((fact) => <div><dt class="report-label">{fact.label}</dt><dd>{fact.value}</dd></div>)}
+  </dl>
+  {missing.length > 0 && <p class="report-muted">Sin registro: {missing.join(", ")}.</p>}
+</section>

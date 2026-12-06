@@ -63,10 +63,13 @@ if (!detail.ok) return detail.code === "forbidden" ? forbidden() : notFound();
 const profile = await profileForBranch(db, user.branchId);
 if (!profile) return notFound();
 let report = await getReportForStaff(db, user, id.data);
-let plan = (await getMaintenancePlan(db, user, id.data)) ?? {
+const savedPlan = await getMaintenancePlan(db, user, id.data);
+let plan = savedPlan ?? {
   nextMaintenanceDate: suggestedMaintenanceDate(now),
   nextMaintenanceNote: "",
 };
+// La vista previa muestra el plan guardado, nunca lo enviado en un POST rechazado.
+let previewPlan = savedPlan;
 let values = {
   recommendations:
     report?.snapshot.recommendations ?? (await getReportAftercare(db, user, id.data)),
@@ -106,6 +109,7 @@ if (Astro.request.method === "POST") {
       return notFound();
     } else {
       plan = parsedPlan.data;
+      previewPlan = parsedPlan.data;
       link = `${getAppEnv().APP_URL.replace(/\/$/, "")}/informe/${result.token}`;
       const firstName = detail.customer.name.trim().split(/\s+/)[0];
       if (detail.customer.phoneE164)
@@ -169,6 +173,6 @@ const tabs = ORDER_TABS.filter((tab) => can(user.role, tab.permission));
         <div class="field"><label for="nextMaintenanceNote">Nota para el cliente (opcional)</label><input id="nextMaintenanceNote" name="nextMaintenanceNote" type="text" maxlength="300" value={plan.nextMaintenanceNote} aria-invalid={fieldErrors.has("nextMaintenanceNote")} aria-describedby={fieldErrors.has("nextMaintenanceNote") ? "form-error" : undefined} /></div>
       </div><button class="btn" type="submit">{report ? "Regenerar informe" : "Generar informe"}</button></fieldset>
     </form></Card>
-    {report && <Card><ReportView snapshot={report.snapshot} photos={photos} brand={profile} /></Card>}
+    {report && <ReportView snapshot={report.snapshot} photos={photos} brand={profile} plan={previewPlan} bookingHref={`/${profile.slug}/reservar`} footerLine={PLATFORM.footerLine} />}
   </div>
 </TallerLayout>

@@ -368,11 +368,11 @@ it("POST muestra el enlace una vez y GET conserva el informe sin token ni hash",
   expect(html).toContain('target="_blank" rel="noopener noreferrer"');
   expect(html.match(/<h1[ >]/g)).toHaveLength(1);
   const sections =
-    "Bicicleta|Trabajo realizado|Problemas encontrados|Componentes reemplazados|Antes y después|Recomendaciones|Próximas revisiones|Trabajos rechazados|Total".split(
+    "Total del servicio|Fechas|Trabajo realizado|Lo que encontramos|Recomendaciones del mecánico|Próximas revisiones|Componentes reemplazados|Trabajos rechazados|Antes y después|Datos de la bicicleta".split(
       "|",
     );
   const headings = [...html.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((match) => match[1]);
-  expect(headings.slice(-9)).toEqual(sections);
+  expect(headings.slice(-10)).toEqual(sections);
   expect(html).toContain("$25.000");
   expect(html.match(/<img /g)).toHaveLength(5);
   const getHtml = await (await render()).text();
