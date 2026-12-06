@@ -11,7 +11,7 @@ Decisiones del dueño (05-12-2026):
 - Sin precio por ítem: el snapshot guarda solo descripción y cantidad, y no se cambian datos.
 - Autoriza por escrito ajustar solo las afirmaciones listadas en "Pruebas".
 
-Registrada como **BG-D59** en `blueprints/bike-garage/blueprint.md` §20.3.
+Registrada como **BG-D60** en `blueprints/bike-garage/blueprint.md` §20.3.
 
 Este pase lo construyó la sesión coordinadora (el subagente de Codex no estaba disponible en la sesión en la nube) con la misma lista de revisión de `docs/encargos/README.md`.
 
