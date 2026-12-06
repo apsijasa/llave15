@@ -1,0 +1,318 @@
+/* Recepción, paso 1 (BG-D61). Solo variables de tokens.css; todo cuelga de .taller .reception-start. */
+.taller .reception-start {
+  max-width: 880px;
+  gap: 24px;
+}
+.taller .reception-start [hidden] {
+  display: none;
+}
+.taller .reception-start .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.taller .reception-step-note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.taller .reception-card {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.taller .reception-card > h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+.taller .reception-start .fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.taller .reception-start .reception-extras-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-block-start: 16px;
+}
+.taller .reception-start .field {
+  gap: 8px;
+}
+.taller .reception-start .field-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+}
+.taller .reception-start .field-label label,
+.taller .reception-start legend {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.taller .reception-start .field-optional,
+.taller .reception-start .field-help {
+  margin: 0;
+  color: var(--steel);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+}
+.taller .reception-start .field input,
+.taller .reception-start .field textarea {
+  min-height: 48px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+.taller .reception-start .field input:focus-visible,
+.taller .reception-start .field textarea:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.l15 .taller .reception-start [aria-invalid="true"]:not([type="radio"]) {
+  border: 2px solid var(--status-blocking-ink);
+}
+.taller .reception-start .field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+.taller .reception-start .field-error-icon {
+  flex: 0 0 16px;
+  margin-block-start: 2px;
+  color: var(--status-blocking-ink);
+}
+.taller .reception-start fieldset {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.taller .reception-start legend {
+  margin-block-end: 8px;
+  padding: 0;
+}
+/* Control segmentado del modo de cliente. */
+.taller .reception-segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 420px;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+}
+.taller .reception-segmented button {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.taller .reception-segmented button[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+}
+.taller .reception-search-row {
+  display: flex;
+  gap: 8px;
+}
+.taller .reception-start .reception-search-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.taller .reception-search-row .btn {
+  flex: 0 0 auto;
+  min-height: 48px;
+}
+.taller .reception-results {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.taller .reception-results li {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.taller .reception-results a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+/* Toda la fila responde al toque; el nombre accesible del enlace sigue siendo el del cliente. */
+.taller .reception-results a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-control);
+}
+.taller .reception-results li:has(a:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.taller .reception-results a:focus-visible {
+  outline: none;
+}
+.taller .reception-result-meta {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.taller .reception-empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+.taller .reception-empty p {
+  margin: 0;
+}
+.taller .reception-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.taller .reception-chosen p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+}
+.taller .reception-chosen-phone {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.taller .reception-new-bike {
+  display: grid;
+  gap: 16px;
+}
+/* Tipos de bicicleta: radios nativos ocultos a la vista dentro de etiquetas con forma de botón. */
+.taller .reception-type-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.taller .reception-start .reception-type-options label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 8px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+.taller .reception-start .reception-type-options input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.taller .reception-type-options label:has(input:checked) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-ink);
+}
+.taller .reception-type-options label:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.taller .reception-type-options label:has(input[aria-invalid="true"]) {
+  border: 2px solid var(--status-blocking-ink);
+}
+.taller .reception-type-options label:has(input:checked[aria-invalid="true"]) {
+  border-color: var(--ink);
+}
+.taller .reception-extras summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.taller .reception-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.taller .reception-cancel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  min-width: 48px;
+  color: var(--ink);
+}
+@media (max-width: 1023px) {
+  .taller .reception-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-inline: -4px;
+    padding: 12px 4px;
+    border-top: 1px solid var(--rule);
+    background: var(--ground);
+  }
+}
+@media (max-width: 639px) {
+  .taller .reception-start .fields,
+  .taller .reception-start .reception-extras-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .taller .reception-type-options {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .taller .reception-type-options label {
+    flex: 1 1 88px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .taller .reception-type-options label {
+    transition: none;
+  }
+}

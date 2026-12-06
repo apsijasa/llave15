@@ -29,7 +29,7 @@ async function prepareReception(page: Page) {
     .tap();
   await expect(page.getByLabel("Nombre", { exact: true })).toHaveValue("Pedro Reserva");
   await page.getByRole("radio", { name: "Ruta", exact: true }).tap();
-  await page.getByRole("button", { name: "Crear orden", exact: true }).tap();
+  await page.getByRole("button", { name: "Continuar al checklist", exact: true }).tap();
   await expect(page).toHaveURL(/\/taller\/ordenes\/[0-9a-f-]{36}\/recepcion$/);
   await expect(page.getByRole("heading", { name: /OT-\d{5}/, level: 1 })).toBeVisible();
   await expect(page.getByText("Creado", { exact: true })).toBeVisible();

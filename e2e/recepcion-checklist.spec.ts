@@ -12,7 +12,7 @@ test("El mecánico inicia una recepción, ve qué falta del checklist y continú
     .getByRole("radio", { name: /Specialized Rockhopper/ })
     .tap();
   await page.getByLabel("Servicio solicitado", { exact: true }).fill("Revisión general");
-  await page.getByRole("button", { name: "Crear orden", exact: true }).tap();
+  await page.getByRole("button", { name: "Continuar al checklist", exact: true }).tap();
   await expect(page).toHaveURL(/\/taller\/ordenes\/[0-9a-f-]{36}\/recepcion$/);
   for (const label of [
     "Frenos",

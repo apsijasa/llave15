@@ -93,8 +93,8 @@ it("con un cliente que ya tiene bicis, ninguna viene marcada", async () => {
   const html = await (await render(undefined, `?cliente=${customerId}`)).text();
 
   expect(html).toContain("Trek Marlin");
-  expect(html).toContain("Bicicleta nueva");
-  // Ni la bici existente ni "Bicicleta nueva" arrancan elegidas.
+  expect(html).toContain("Otra bicicleta");
+  // Ni la bici existente ni "Otra bicicleta" arrancan elegidas.
   expect(html).not.toContain("checked");
 });
 
@@ -103,7 +103,7 @@ it("si no se elige ninguna, lo dice en el campo y no crea la orden", async () =>
 
   expect(response.status).toBe(422);
   const html = await response.text();
-  expect(html).toContain("Elige la bicicleta o marca «Bicicleta nueva»");
+  expect(html).toContain("Elige la bicicleta o marca «Otra bicicleta»");
   expect(html).toContain('aria-describedby="bikeId-error"');
   expect(await db.select().from(workOrders)).toHaveLength(0);
 });

@@ -1,0 +1,59 @@
+---
+import CustomerSearch from "./CustomerSearch.astro";
+import FormField from "./FormField.astro";
+import type { CustomerMode, CustomerResult } from "./types.ts";
+
+interface Props {
+  formId: string;
+  path: string;
+  bookingId: string | null;
+  chosen: { id: string; name: string; phone: string } | null;
+  changeHref: string;
+  mode: CustomerMode;
+  q: string;
+  results: CustomerResult[] | null;
+  registerHref: string;
+  autofocusSearch: boolean;
+  values: Record<string, string>;
+  errors: Record<string, string>;
+}
+
+const { formId, path, bookingId, chosen, changeHref, mode, q, results, registerHref } = Astro.props;
+const { autofocusSearch, values, errors } = Astro.props;
+const isNew = mode === "nuevo";
+---
+
+<section class="card reception-card" aria-labelledby="cliente-titulo">
+  <h2 id="cliente-titulo">Cliente</h2>
+  <input type="hidden" name="customerId" value={chosen?.id ?? ""} form={formId} />
+  {chosen ? (
+    <div class="reception-chosen">
+      <p>
+        <strong>{chosen.name}</strong>
+        <span class="reception-chosen-phone">{chosen.phone}</span>
+      </p>
+      <a class="btn ghost" href={changeHref}>Cambiar</a>
+    </div>
+  ) : (
+    <>
+      <form method="get" action={path} class="reception-mode" data-mode-form>
+        {bookingId && <input type="hidden" name="reserva" value={bookingId} />}
+        <div class="reception-segmented" role="group" aria-label="¿Es cliente del taller?">
+          <button type="submit" name="modo" value="existente" aria-pressed={isNew ? "false" : "true"}>Ya es cliente</button>
+          <button type="submit" name="modo" value="nuevo" aria-pressed={isNew ? "true" : "false"}>Cliente nuevo</button>
+        </div>
+      </form>
+      <div data-mode-panel="existente" hidden={isNew}>
+        <CustomerSearch path={path} bookingId={bookingId} q={q} results={results} registerHref={registerHref} autofocus={autofocusSearch} />
+      </div>
+      <div data-mode-panel="nuevo" hidden={!isNew}>
+        <div class="fields">
+          <FormField id="name" label="Nombre" form={formId} required={isNew} maxlength={120} autocomplete="name" value={values.name} error={errors.name} rules="required name" />
+          <FormField id="phoneE164" label="Teléfono" type="tel" inputmode="tel" form={formId} required={isNew} maxlength={30} autocomplete="tel" placeholder="+56 9 1234 5678" help="Celular chileno, por ejemplo +56 9 1234 5678" value={values.phoneE164} error={errors.phoneE164} rules="required phone" />
+          <FormField id="email" label="Correo" type="email" inputmode="email" form={formId} optional maxlength={254} autocomplete="email" value={values.email} error={errors.email} rules="email" />
+          <FormField id="rut" label="RUT" form={formId} optional maxlength={20} autocomplete="off" value={values.rut} error={errors.rut} rules="rut" />
+        </div>
+      </div>
+    </>
+  )}
+</section>

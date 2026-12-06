@@ -40,7 +40,8 @@ async function searchOrder(db: AppDb, actor: SessionUser, number: number): Promi
   ];
 }
 
-function searchFilter(q: string) {
+/** Filtro de clientes por RUT, teléfono o parte del nombre; lo reutiliza la recepción. */
+export function searchFilter(q: string) {
   const rut = normalizeRut(q);
   if (rut) return eq(customers.rut, rut);
   const phone = normalizePhone(q);

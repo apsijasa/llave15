@@ -1,0 +1,61 @@
+---
+import FieldError from "./FieldError.astro";
+import FormField from "./FormField.astro";
+import type { BikeChoice, BikeTypeOption } from "./types.ts";
+
+interface Props {
+  bikes: BikeChoice[];
+  types: BikeTypeOption[];
+  values: Record<string, string>;
+  errors: Record<string, string>;
+}
+
+const { bikes, types, values, errors } = Astro.props;
+const offered = bikes.length > 0;
+const extras = ["color", "size", "year", "serialNumber", "kmNoted"];
+const extrasOpen = extras.some((key) => values[key] || errors[key]);
+const bikeIdError = errors.bikeId;
+const typeError = errors.bikeType;
+---
+
+<section class="card reception-card" role="group" aria-labelledby="bicicleta-titulo">
+  <h2 id="bicicleta-titulo">Bicicleta</h2>
+  {offered && (
+    <fieldset class="reception-bike-choice" data-bike-choice>
+      <legend>¿Qué bicicleta trae?</legend>
+      <input type="hidden" name="bikesOffered" value="1" />
+      <div class="options">
+        {bikes.map((bike) => (
+          <label><input type="radio" name="bikeId" value={bike.id} checked={values.bikeId === bike.id} aria-invalid={bikeIdError ? "true" : undefined} aria-describedby={bikeIdError ? "bikeId-error" : undefined} />{bike.label}</label>
+        ))}
+        <label><input type="radio" name="bikeId" value="nueva" checked={values.bikeId === "nueva"} aria-invalid={bikeIdError ? "true" : undefined} aria-describedby={bikeIdError ? "bikeId-error" : undefined} />Otra bicicleta</label>
+      </div>
+      {bikeIdError && <FieldError id="bikeId-error" message={bikeIdError} />}
+    </fieldset>
+  )}
+  <div class="reception-new-bike" data-new-bike>
+    <div class="fields">
+      <FormField id="brand" label="Marca" required={!offered} maxlength={60} value={values.brand} error={errors.brand} rules="required" />
+      <FormField id="model" label="Modelo" required={!offered} maxlength={80} value={values.model} error={errors.model} rules="required" />
+    </div>
+    <fieldset class="reception-types" data-radio-group="bikeType">
+      <legend>Tipo de bicicleta</legend>
+      <div class="reception-type-options">
+        {types.map((type) => (
+          <label><input type="radio" name="bikeType" value={type.value} required={!offered} checked={values.bikeType === type.value} aria-invalid={typeError ? "true" : undefined} aria-describedby={typeError ? "bikeType-error" : undefined} /><span>{type.label}</span></label>
+        ))}
+      </div>
+      {typeError && <FieldError id="bikeType-error" message={typeError} />}
+    </fieldset>
+    <details class="reception-extras" open={extrasOpen}>
+      <summary>Agregar color, talla y número de serie (opcional)</summary>
+      <div class="fields reception-extras-grid">
+        <FormField id="color" label="Color" maxlength={40} value={values.color} error={errors.color} />
+        <FormField id="size" label="Talla" maxlength={20} value={values.size} error={errors.size} />
+        <FormField id="year" label="Año" inputmode="numeric" maxlength={4} value={values.year} error={errors.year} rules="year" />
+        <FormField id="serialNumber" label="Número de serie" maxlength={80} value={values.serialNumber} error={errors.serialNumber} />
+        <FormField id="kmNoted" label="Kilometraje" inputmode="numeric" maxlength={10} value={values.kmNoted} error={errors.kmNoted} rules="integer" />
+      </div>
+    </details>
+  </div>
+</section>

@@ -65,3 +65,7 @@ Esquema, `drizzle/`, `startReceptionSchema`, `startReception`, `customerFormSche
 ## Reporte
 
 Archivo por archivo, pruebas nuevas, y cualquier desviación del encargo con su motivo.
+
+## Revisión de la sesión coordinadora (06-12-2026)
+
+El constructor (subagente; Codex no estaba disponible en la sesión en la nube) dejó el modo inicial en «Cliente nuevo» para no tocar dos specs. La coordinadora lo devuelve a «Ya es cliente», como pide el diseño, y agrega un toque en «Cliente nuevo» en `e2e/recepcion-inicio.spec.ts` (mecánico) y `e2e/firma-rotacion.spec.ts` (`createOrder`), consecuencia directa del diseño aprobado. El endpoint de búsqueda responde 422 `validation_error` (no 400), como manda `server-api.md`.

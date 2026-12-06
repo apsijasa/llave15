@@ -1,0 +1,49 @@
+---
+import type { CustomerResult } from "./types.ts";
+
+interface Props {
+  path: string;
+  bookingId: string | null;
+  q: string;
+  /** `null` mientras no se ha buscado. */
+  results: CustomerResult[] | null;
+  registerHref: string;
+  autofocus: boolean;
+}
+
+const { path, bookingId, q, results, registerHref, autofocus } = Astro.props;
+const count = results?.length ?? 0;
+const status =
+  results === null
+    ? ""
+    : count === 0
+      ? "No encontramos a ese cliente."
+      : count === 1
+        ? "1 cliente encontrado."
+        : `${count} clientes encontrados.`;
+---
+
+<form method="get" action={path} role="search" class="reception-search" data-search-form data-path={path} data-booking={bookingId ?? ""}>
+  {bookingId && <input type="hidden" name="reserva" value={bookingId} />}
+  <input type="hidden" name="modo" value="existente" />
+  <div class="field">
+    <label for="customer-search">Buscar por nombre, teléfono o RUT</label>
+    <div class="reception-search-row">
+      <input id="customer-search" name="q" type="search" maxlength="80" autocomplete="off" value={q} autofocus={autofocus} aria-describedby="customer-search-status" data-help-ids="customer-search-status" />
+      <button type="submit" class="btn ghost">Buscar</button>
+    </div>
+  </div>
+  <p class="reception-search-status visually-hidden" id="customer-search-status" aria-live="polite" data-search-status>{status}</p>
+  <ul role="list" class="reception-results" data-search-results hidden={count === 0}>
+    {results?.map((hit) => (
+      <li>
+        <a href={hit.href}>{hit.name}</a>
+        <span class="reception-result-meta">{hit.phone}{hit.bikes && ` · ${hit.bikes}`}</span>
+      </li>
+    ))}
+  </ul>
+  <div class="reception-empty" data-search-empty hidden={!(results && count === 0)}>
+    <p>No encontramos a ese cliente</p>
+    <a class="btn ghost" href={registerHref} data-register>Registrar cliente nuevo</a>
+  </div>
+</form>

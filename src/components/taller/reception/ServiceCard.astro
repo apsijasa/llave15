@@ -1,0 +1,14 @@
+---
+import FormField from "./FormField.astro";
+
+interface Props {
+  value: string;
+  error?: string;
+}
+
+const { value, error } = Astro.props;
+---
+
+<div class="card reception-card">
+  <FormField id="requestedService" label="Servicio solicitado" type="textarea" rows={4} required maxlength={2000} value={value} error={error} help="Qué pide el cliente y qué falla nota, en sus palabras. El detalle de servicios se elige en el paso 2." rules="required" class="reception-service" />
+</div>

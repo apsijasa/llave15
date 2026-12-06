@@ -1,45 +1,96 @@
 ---
+type Step = 1 | 2 | 3 | 4;
 interface Props {
-  current: 1 | 2 | 3 | 4;
+  current: Step;
+  /** Enlaces de los pasos ya completados; un paso sin enlace se muestra como texto. */
+  hrefs?: Partial<Record<Step, string>>;
 }
 
-const { current } = Astro.props;
-const steps = ["1 Cliente y bicicleta", "2 Checklist y servicios", "3 Fotos", "4 Firma"];
+const { current, hrefs = {} } = Astro.props;
+const steps = ["Cliente y bicicleta", "Checklist y servicios", "Fotos", "Firma"];
+const stateOf = (step: Step) =>
+  step < current ? "done" : step === current ? "current" : "pending";
 ---
 
 <nav class="reception-steps" aria-label="Pasos de la recepción">
   <ol>
-    {steps.map((step, index) => (
-      <li aria-current={current === index + 1 ? "step" : undefined}>{step}</li>
-    ))}
+    {steps.map((name, index) => {
+      const step = (index + 1) as Step;
+      const state = stateOf(step);
+      const href = state === "done" ? hrefs[step] : undefined;
+      const content = (
+        <>
+          <span class="reception-step-number">{step}</span>{" "}
+          <span class="reception-step-name">{name}</span>
+        </>
+      );
+      return (
+        <li class={`reception-step reception-step--${state}`} aria-current={state === "current" ? "step" : undefined}>
+          {href ? <a href={href}>{content}</a> : <span class="reception-step-label">{content}</span>}
+        </li>
+      );
+    })}
   </ol>
 </nav>
 
 <style is:global>
-  .taller .reception-steps {
-    min-width: 0;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
-  }
   .taller .reception-steps ol {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  .taller .reception-steps li {
-    flex: 0 0 auto;
-    padding: 12px;
-    border: 1px dotted var(--steel);
-    border-radius: 2px;
+  .taller .reception-step {
+    min-width: 0;
+    padding-block-start: 8px;
+    border-block-start: 4px solid var(--rule);
     color: var(--steel);
-    white-space: nowrap;
   }
-  .taller .reception-steps [aria-current="step"] {
-    border: 1px solid var(--ink);
+  .taller .reception-step--done,
+  .taller .reception-step--current {
+    border-block-start-color: var(--accent);
     color: var(--ink);
+  }
+  .taller .reception-step--current {
     font-weight: 600;
+  }
+  .taller .reception-step a,
+  .taller .reception-step-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    color: inherit;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+  .taller .reception-step-number {
+    display: inline-grid;
+    flex: 0 0 24px;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .taller .reception-step--done .reception-step-number,
+  .taller .reception-step--current .reception-step-number {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-ink);
+  }
+  .taller .reception-step-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 639px) {
+    .taller .reception-step-name {
+      font-size: 0.75rem;
+      line-height: 1rem;
+    }
   }
 </style>
