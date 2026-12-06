@@ -323,7 +323,7 @@ const [signature, nextReception] = receptionFinished
     </Card>
     <Card id="services-heading" title="Servicios">
         <div class="field">
-          <label for="catalog-service">Servicio del catálogo</label>
+          <label for="catalog-service">{order.pricingMode === "neto" ? "Servicio del catálogo (precios netos, la orden suma el IVA)" : "Servicio del catálogo"}</label>
           <select id="catalog-service" name="serviceId" aria-invalid={Boolean(fieldErrors.serviceId)} aria-describedby={fieldErrors.serviceId ? "service-error" : undefined}>
             <option value="">Selecciona un servicio</option>
             {catalog.map((service) => (
