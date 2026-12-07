@@ -106,7 +106,6 @@
     "deny": [
       "Read(./.env)",
       "Read(./.env.local)",
-      "Bash(git push:*)",
       "Bash(git add -A)",
       "Bash(git add -A:*)",
       "Bash(rm -rf:*)",
