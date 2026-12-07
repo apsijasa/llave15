@@ -1,4 +1,4 @@
-# W-01 — Agente de WhatsApp para el personal (BG-D59)
+# W-01 — Agente de WhatsApp para el personal (BG-D62)
 
 Publicar en Replit propaga tres tablas nuevas y vacías: `agent_phones`, `agent_messages` y `agent_pending_actions` (`src/server/db/schema-agent.ts`, `drizzle/0052_*.sql`), con sus índices únicos (teléfono global, `wamid`, una confirmación pendiente por teléfono), sus CHECK y sus claves foráneas. No cambia ningún CHECK existente, no hay datos que migrar ni script que correr.
 

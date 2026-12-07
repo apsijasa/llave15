@@ -14,7 +14,7 @@ import { enumOf, nullable, str, strictObject } from "./tool-schema.ts";
 import { localDayMonth, type ToolContext, type WriteTool } from "./tool-types.ts";
 import { orderIdByNumber } from "./tools-read-orders.ts";
 
-/** Escrituras sobre órdenes (BG-D59): cambiar estado, asignar mecánico y anotar. */
+/** Escrituras sobre órdenes (BG-D62): cambiar estado, asignar mecánico y anotar. */
 
 const AGENT_STATUSES = [
   "diagnostico",

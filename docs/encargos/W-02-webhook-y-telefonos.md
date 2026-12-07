@@ -4,7 +4,7 @@ Agente de WhatsApp, Etapa W: identidad por teléfono, ingreso idempotente y webh
 
 W-01 dejó las tres tablas (`agent_phones`, `agent_messages`, `agent_pending_actions`), las variables de entorno, el permiso `agent.use`, el cliente de OpenAI y las funciones puras de firma y extracción (`src/server/whatsapp/inbound.ts`). Falta que un mensaje de WhatsApp **entre** al sistema: resolver el teléfono a un usuario con los mismos chequeos que `requireAdmin`, guardar el mensaje una sola vez aunque Meta reintente, enlazar y desenlazar teléfonos desde el servidor y exponer el webhook `GET`/`POST /api/whatsapp/webhook`. En este pase el webhook **no responde por WhatsApp**: ingresa y llama a un `runner` inyectado que por defecto no hace nada (`noopRunner`); W-03 pone el bucle real.
 
-Decisión que rige: **BG-D59** en `blueprints/bike-garage/blueprint.md` §20.3 (léela). Un teléfono desconocido no recibe respuesta ni deja fila: no confirmamos que el número existe.
+Decisión que rige: **BG-D62** en `blueprints/bike-garage/blueprint.md` §20.3 (léela). Un teléfono desconocido no recibe respuesta ni deja fila: no confirmamos que el número existe.
 
 ## Lee antes
 

@@ -4,7 +4,7 @@ Agente de WhatsApp, Etapa W: escrituras de órdenes y reservas con confirmación
 
 Desde W-03 el agente responde consultas. Andrés decidió (04-12-2026) que en la etapa 1 también **ejecute siete acciones** sobre órdenes y reservas, **siempre con confirmación explícita**: el modelo propone, el servidor valida sin escribir, guarda la propuesta en `agent_pending_actions`, responde con un resumen que termina en "¿Confirmo? Responde SÍ." y el **siguiente** mensaje lo decide el servidor con una expresión regular, nunca el modelo. Nada de pagos, ventas, stock ni precios: la política lo dice si lo piden.
 
-Decisión que rige: **BG-D59** (`blueprints/bike-garage/blueprint.md` §20.3), que nombra las siete escrituras. No negociable 6: este canal no agrega escrituras fuera de esas siete.
+Decisión que rige: **BG-D62** (`blueprints/bike-garage/blueprint.md` §20.3), que nombra las siete escrituras. No negociable 6: este canal no agrega escrituras fuera de esas siete.
 
 ## Lee antes
 

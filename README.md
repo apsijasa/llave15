@@ -247,7 +247,7 @@ Claude nunca consulta producción.
 
 ### Asistente de WhatsApp para el personal
 
-Desde la decisión BG-D59 el personal autorizado puede escribirle por WhatsApp a un asistente del sistema. No es un canal para clientes: el número de WhatsApp Business del taller sigue en el celular del taller; el asistente responde desde el número de la Cloud API de Meta que configura la plataforma.
+Desde la decisión BG-D62 el personal autorizado puede escribirle por WhatsApp a un asistente del sistema. No es un canal para clientes: el número de WhatsApp Business del taller sigue en el celular del taller; el asistente responde desde el número de la Cloud API de Meta que configura la plataforma.
 
 - **Quién puede.** Solo los usuarios con rol dueño (`agent.use`), y solo desde un teléfono enlazado. El dueño enlaza y quita teléfonos en `/taller/asistente`; un número desconocido no recibe respuesta.
 - **Qué hace.** Consulta órdenes, clientes, agenda, horas libres, caja, inventario, panel y biblioteca técnica con el mismo permiso del usuario (el mecánico nunca ve costos ni datos de contacto). Puede proponer siete acciones: cambiar el estado de una orden, asignar mecánico, anotar, crear, cancelar o reprogramar una reserva e iniciar una recepción. Cada acción se guarda como pendiente y solo se ejecuta si la persona responde «sí» al resumen; cualquier otro texto la descarta y vence a los 10 minutos.

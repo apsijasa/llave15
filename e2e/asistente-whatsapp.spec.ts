@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { login } from "./fixtures.ts";
 
-// Pantalla de escritorio (BG-D59, W-05): el mismo proyecto táctil con un viewport de notebook.
+// Pantalla de escritorio (BG-D62, W-05): el mismo proyecto táctil con un viewport de notebook.
 test.use({ viewport: { width: 1280, height: 800 } });
 
 test("El dueño enlaza y quita un teléfono desde el menú Asistente", async ({ page }) => {

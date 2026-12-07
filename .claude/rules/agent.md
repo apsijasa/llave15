@@ -1,5 +1,5 @@
 ---
-description: Agente operador de WhatsApp para el personal (BG-D59, serie W)
+description: Agente operador de WhatsApp para el personal (BG-D62, serie W)
 paths:
   - "src/server/agent/**"
   - "src/server/whatsapp/**"
@@ -9,7 +9,7 @@ paths:
 
 # Agente de WhatsApp
 
-- Decisión que lo abre: BG-D59 (`blueprints/bike-garage/blueprint.md` §20.3). Es un canal **para el personal**; el asistente de WhatsApp para clientes sigue fuera (§1). Encargos `docs/encargos/W-01…W-05`.
+- Decisión que lo abre: BG-D62 (`blueprints/bike-garage/blueprint.md` §20.3). Es un canal **para el personal**; el asistente de WhatsApp para clientes sigue fuera (§1). Encargos `docs/encargos/W-01…W-05`.
 - **Quién habla.** Un teléfono se enlaza a un usuario en `agent_phones` (`phone_e164` único en toda la plataforma, `branch_id` NOT NULL, `is_active`). `resolveAgentUser(db, phoneE164, now)` carga el `SessionUser` con los mismos chequeos que `requireAdmin` (`users.is_active`, `shops.status = 'activo'`) y exige `can(role, "agent.use")` (etapa 1: solo `owner`). Un teléfono desconocido no recibe respuesta ni deja fila: solo `log.warn("agent.unknown_sender", { phoneHash })`.
 - **El modelo nunca toca la base.** Cada herramienta llama a una función existente de `src/server/**` con el `SessionUser` real: `can()`, el filtro por `actor.branchId` y `recordAudit` aplican igual que desde la tablet. No existe una herramienta genérica de consulta ni de escritura. Las únicas consultas propias del agente son las de sus tres tablas y los traductores número → id (`orderIdByNumber`, `bookingIdByCode`), siempre por `branch_id`.
 - **Escrituras solo con confirmación.** El modelo propone; `describeWriteAction` valida sin escribir y arma el resumen; se guarda en `agent_pending_actions` (índice único parcial: una pendiente por teléfono; vence a los `AGENT_PENDING_MINUTES`); la respuesta termina en "¿Confirmo? Responde SÍ.". El siguiente mensaje lo decide el servidor con `CONFIRM_PATTERN`/`CANCEL_PATTERN` de `rules.ts`, nunca el modelo: "sí" ejecuta con `executeWriteAction` y audita `agent.action_confirmed`; cualquier otro texto cancela. Etapa 1: cambiar estado, asignar mecánico, anotar, crear, cancelar y reprogramar reserva, iniciar recepción (`creado`). Nada de pagos, ventas, stock ni precios: la política lo dice si lo piden.

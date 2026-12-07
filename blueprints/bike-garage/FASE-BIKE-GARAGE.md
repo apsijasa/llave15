@@ -55,7 +55,7 @@ Escala: de 1 a 20 talleres, una sucursal por taller, Chile.
 | Multi-sucursal | Fase 4 | Un taller = una sucursal; `branches` ya existe |
 | Otros países, monedas o impuestos | Fuera | IVA, RUT, feriados y comunas son de Chile |
 | App móvil | Fuera | La tablet usa el navegador |
-| Mercado Pago integrado, asistente de WhatsApp para clientes, Strava | Fase 3 | Igual que hoy. El agente operador de WhatsApp para el personal se construye desde BG-D59 (`blueprint.md` §20.3, serie W) |
+| Mercado Pago integrado, asistente de WhatsApp para clientes, Strava | Fase 3 | Igual que hoy. El agente operador de WhatsApp para el personal se construye desde BG-D62 (`blueprint.md` §20.3, serie W) |
 | Catálogo de servicios compartido entre talleres | Fuera | Cada taller tiene el suyo; se siembra una plantilla al crear el taller |
 | Portal de clientes con cuenta | Fuera | Igual que hoy: el cliente usa enlaces con token |
 

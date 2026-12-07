@@ -6,7 +6,7 @@ import { BIKE_TYPES } from "../taller/rules.ts";
 import { int, nullable, str, strictObject } from "./tool-schema.ts";
 import type { WriteTool } from "./tool-types.ts";
 
-/** Iniciar una recepción desde WhatsApp (BG-D59): la orden queda en `creado`; firma y fotos, en la tablet. */
+/** Iniciar una recepción desde WhatsApp (BG-D62): la orden queda en `creado`; firma y fotos, en la tablet. */
 
 type ReceptionArgs = {
   cliente: { telefono: string; nombre: string | null; correo: string | null };

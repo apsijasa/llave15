@@ -9,7 +9,7 @@ import { RECEPTION_WRITE_TOOLS } from "./tools-write-reception.ts";
 
 export { bookingIdByCode };
 
-/** Las siete escrituras de la etapa 1 (BG-D59), en el orden en que las ve el modelo. */
+/** Las siete escrituras de la etapa 1 (BG-D62), en el orden en que las ve el modelo. */
 export const WRITE_TOOLS: readonly WriteTool<unknown, unknown>[] = [
   ...ORDER_WRITE_TOOLS,
   ...BOOKING_WRITE_TOOLS,

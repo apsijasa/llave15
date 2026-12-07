@@ -50,7 +50,7 @@ export const ACTIONS = [
   "library.propose",
   "library.curate",
   "shop.manage",
-  // BG-D59: canal de WhatsApp para el personal
+  // BG-D62: canal de WhatsApp para el personal
   "agent.use",
 ] as const;
 export type Action = (typeof ACTIONS)[number];

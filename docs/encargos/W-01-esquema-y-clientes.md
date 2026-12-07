@@ -4,9 +4,9 @@ Agente de WhatsApp, Etapa W: esquema, entorno, cliente de OpenAI y firma de Meta
 
 Hoy WhatsApp es solo salida: `postTemplate` en `src/server/whatsapp/service.ts` manda plantillas aprobadas (recordatorio de reserva, bici lista) y no existe webhook de entrada ni envío de texto libre. La IA es solo Anthropic, por `fetch` crudo con `fetchImpl` inyectable (`src/server/library/ai-provider.ts`). Andrés decidió el 04-12-2026 abrir un **agente operador de WhatsApp para el personal**: el personal autorizado (etapa 1, solo el dueño) le escribe al número de la Cloud API del sistema y el agente responde con un bucle de herramientas sobre OpenAI, donde cada herramienta llama a una función existente de `src/server/**` con el `SessionUser` real. Lecturas libres; escrituras (órdenes y reservas) solo con confirmación; nada de pagos, ventas, stock ni precios.
 
-La **decisión BG-D59** ya está registrada en `blueprints/bike-garage/blueprint.md` §20.3 (léela: fija el alcance de toda la serie W). Este encargo es el primero de cinco y deja la base: esquema, variables de entorno, permiso, auditoría, cliente de OpenAI, texto saliente y verificación de firma entrante. No hay webhook ni bucle todavía (W-02 y W-03).
+La **decisión BG-D62** ya está registrada en `blueprints/bike-garage/blueprint.md` §20.3 (léela: fija el alcance de toda la serie W). Este encargo es el primero de cinco y deja la base: esquema, variables de entorno, permiso, auditoría, cliente de OpenAI, texto saliente y verificación de firma entrante. No hay webhook ni bucle todavía (W-02 y W-03).
 
-**Autorización escrita para una prueba existente:** BG-D59 autoriza cambiar el conteo de acciones de `tests/unit/permissions.test.ts` de 41 a 42, porque `permissions.ts` gana la acción `agent.use`. Es la **única** edición permitida a una prueba existente en toda la serie W.
+**Autorización escrita para una prueba existente:** BG-D62 autoriza cambiar el conteo de acciones de `tests/unit/permissions.test.ts` de 41 a 42, porque `permissions.ts` gana la acción `agent.use`. Es la **única** edición permitida a una prueba existente en toda la serie W.
 
 ## Lee antes
 
@@ -67,9 +67,9 @@ Rama `feat/agente-whatsapp`, sobre el último commit de `main` (árbol limpio). 
 - `getWhatsAppSendEnv(): { enabled: boolean; accessToken: string; phoneNumberId: string; graphVersion: string }`: mismas variables que `getWhatsAppEnv` **sin** exigir los nombres de plantillas (el agente no las usa); `enabled` sale de `WHATSAPP_ENABLED`; si está deshabilitado, las demás pueden faltar. Si `getWhatsAppEnv` ya devuelve estas cuatro, reutiliza su esquema interno sin cambiar su firma.
 - `export type AgentEnv = { provider: "none" | "openai"; openaiApiKey: string | undefined; model: string }` y `getAgentEnv(): AgentEnv`: `AGENT_PROVIDER` `z.enum(["none","openai"]).default("none")`; `OPENAI_API_KEY` `z.string().min(20).optional()`, requerida con `openai` (`superRefine`, igual que `aiSchema` con `ANTHROPIC_API_KEY`); `AGENT_MODEL` `z.string().regex(/^[a-z0-9.-]+$/).default("gpt-5-mini")`. Mismo `absentIfEmpty`/`parseSource`/`EnvError`.
 
-**`.env.example`:** bloque al final, con comentario `# Agente de WhatsApp para el personal (BG-D59, serie W)` y las cinco variables vacías: `WHATSAPP_APP_SECRET=`, `WHATSAPP_VERIFY_TOKEN=`, `AGENT_PROVIDER=`, `OPENAI_API_KEY=`, `AGENT_MODEL=`.
+**`.env.example`:** bloque al final, con comentario `# Agente de WhatsApp para el personal (BG-D62, serie W)` y las cinco variables vacías: `WHATSAPP_APP_SECRET=`, `WHATSAPP_VERIFY_TOKEN=`, `AGENT_PROVIDER=`, `OPENAI_API_KEY=`, `AGENT_MODEL=`.
 
-**`src/server/auth/permissions.ts`:** acción `"agent.use": ["owner"]` en `ACTIONS`, con comentario de una línea `// BG-D59: canal de WhatsApp para el personal`. Nada más cambia.
+**`src/server/auth/permissions.ts`:** acción `"agent.use": ["owner"]` en `ACTIONS`, con comentario de una línea `// BG-D62: canal de WhatsApp para el personal`. Nada más cambia.
 
 **`src/server/taller/audit.ts`:** tres miembros nuevos en el tipo `AuditAction`: `"agent.phone_linked" | "agent.phone_unlinked" | "agent.action_confirmed"`. Nada más cambia.
 

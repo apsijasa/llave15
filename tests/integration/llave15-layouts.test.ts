@@ -46,7 +46,7 @@ const expectedLinks: Record<Role, string[][]> = {
     ["/taller/usuarios", "Usuarios"],
     // BG-44: "Mi taller" con shop.manage, solo el dueño.
     ["/taller/mi-taller", "Mi taller"],
-    // W-05 (BG-D59): el asistente de WhatsApp, también solo con shop.manage.
+    // W-05 (BG-D62): el asistente de WhatsApp, también solo con shop.manage.
     ["/taller/asistente", "Asistente de WhatsApp"],
     ["/admin/bloqueos", "Bloqueos"],
     ...knowledgeLinks,

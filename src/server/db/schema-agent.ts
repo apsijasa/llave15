@@ -14,7 +14,7 @@ import {
 import { branches, createdAt, instant, updatedAt, users } from "./schema.ts";
 
 /**
- * Agente operador de WhatsApp para el personal (BG-D59, serie W). Archivo dieciocho de la cadena;
+ * Agente operador de WhatsApp para el personal (BG-D62, serie W). Archivo dieciocho de la cadena;
  * importa solo de `schema.ts`. El teléfono es único en toda la plataforma porque el webhook de Meta
  * llega sin contexto de taller.
  */

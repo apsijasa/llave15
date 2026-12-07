@@ -1,4 +1,4 @@
-/** Constantes del agente de WhatsApp para el personal (BG-D59). Solo valores; sin lógica. */
+/** Constantes del agente de WhatsApp para el personal (BG-D62). Solo valores; sin lógica. */
 
 export const AGENT_MAX_TOOL_ROUNDS = 6;
 export const AGENT_TURN_BUDGET_MS = 20_000;

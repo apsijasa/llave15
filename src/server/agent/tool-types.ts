@@ -26,7 +26,7 @@ export type Described<S> =
 export type Executed = { ok: true; text: string } | { ok: false; code: string };
 
 /**
- * Una herramienta de escritura (BG-D59): `describe` valida sin escribir y arma el resumen que la
+ * Una herramienta de escritura (BG-D62): `describe` valida sin escribir y arma el resumen que la
  * persona confirma; `stored` es lo que se guarda en `agent_pending_actions` y `execute` lo aplica
  * llamando a la función del dominio con el actor real.
  */

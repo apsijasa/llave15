@@ -136,7 +136,7 @@ const aiSchema = z
     }
   });
 
-/** Webhook de Meta (BG-D59): firma de los eventos y reto de suscripción. */
+/** Webhook de Meta (BG-D62): firma de los eventos y reto de suscripción. */
 const whatsappInboundSchema = z.object({
   WHATSAPP_APP_SECRET: z.string().min(16),
   WHATSAPP_VERIFY_TOKEN: z.string().min(16),
@@ -168,7 +168,7 @@ const whatsappSendSchema = z
     }
   });
 
-/** Agente operador de WhatsApp (BG-D59): proveedor separado del asistente de la biblioteca. */
+/** Agente operador de WhatsApp (BG-D62): proveedor separado del asistente de la biblioteca. */
 const agentSchema = z
   .object({
     AGENT_PROVIDER: z.preprocess(absentIfEmpty, z.enum(["none", "openai"]).default("none")),

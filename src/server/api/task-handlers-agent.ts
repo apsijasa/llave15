@@ -5,7 +5,7 @@ import type { AppDb } from "../db/client.ts";
 import { jsonResponse } from "./handlers.ts";
 import { taskGuard } from "./task-handlers.ts";
 
-/** `POST /api/tareas/agente`: barredora del agente de WhatsApp (BG-D59), con el mismo guardia que las demás tareas. */
+/** `POST /api/tareas/agente`: barredora del agente de WhatsApp (BG-D62), con el mismo guardia que las demás tareas. */
 export async function handleAgentTask(
   request: Request,
   db: AppDb,

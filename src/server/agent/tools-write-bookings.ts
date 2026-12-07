@@ -16,7 +16,7 @@ import {
 import { enumOf, int, nullable, str, strictObject } from "./tool-schema.ts";
 import { humanDate, localTime, type ToolContext, type WriteTool } from "./tool-types.ts";
 
-/** Escrituras sobre reservas (BG-D59): crear, cancelar y reprogramar, siempre por el dominio. */
+/** Escrituras sobre reservas (BG-D62): crear, cancelar y reprogramar, siempre por el dominio. */
 
 const MODES = ["taller", "retiro"] as const satisfies readonly BookingMode[];
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha aaaa-mm-dd");

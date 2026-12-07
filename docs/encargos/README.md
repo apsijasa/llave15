@@ -69,12 +69,12 @@ Reparto (`docs/BITACORA.md` §2): Claude escribe el encargo y revisa lo que vuel
 
 ## Etapa W (diciembre 2026) — agente de WhatsApp para el personal
 
-Rama `feat/agente-whatsapp`; un pase a la vez; regla `.claude/rules/agent.md`; ventana `docs/ventanas/w-01-agente.md`. La única edición autorizada a una prueba existente en toda la serie es el conteo 41 → 42 de `tests/unit/permissions.test.ts` (BG-D59).
+Rama `feat/agente-whatsapp`; un pase a la vez; regla `.claude/rules/agent.md`; ventana `docs/ventanas/w-01-agente.md`. La única edición autorizada a una prueba existente en toda la serie es el conteo 41 → 42 de `tests/unit/permissions.test.ts` (BG-D62).
 
 | Id | Encargo | Decisión | Esquema | Tag |
 |---|---|---|---|---|
-| W-01 | [Esquema, entorno, cliente de OpenAI y firma de Meta](W-01-esquema-y-clientes.md) | BG-D59 | `agent_phones`, `agent_messages`, `agent_pending_actions` | `w-01` |
-| W-02 | [Identidad por teléfono, ingreso idempotente y webhook](W-02-webhook-y-telefonos.md) | BG-D59 | — | `w-02` |
-| W-03 | [Política, lecturas, bucle, orquestador y barredora](W-03-bucle-y-lecturas.md) | BG-D59 | — | `w-03` |
-| W-04 | [Escrituras de órdenes y reservas con confirmación](W-04-escrituras-con-confirmacion.md) | BG-D59 | — | `w-04` |
-| W-05 | [Pantalla `/taller/asistente`, menú, reglas y README](W-05-pantalla-y-documentacion.md) | BG-D59 | — | `w-05` |
+| W-01 | [Esquema, entorno, cliente de OpenAI y firma de Meta](W-01-esquema-y-clientes.md) | BG-D62 | `agent_phones`, `agent_messages`, `agent_pending_actions` | `w-01` |
+| W-02 | [Identidad por teléfono, ingreso idempotente y webhook](W-02-webhook-y-telefonos.md) | BG-D62 | — | `w-02` |
+| W-03 | [Política, lecturas, bucle, orquestador y barredora](W-03-bucle-y-lecturas.md) | BG-D62 | — | `w-03` |
+| W-04 | [Escrituras de órdenes y reservas con confirmación](W-04-escrituras-con-confirmacion.md) | BG-D62 | — | `w-04` |
+| W-05 | [Pantalla `/taller/asistente`, menú, reglas y README](W-05-pantalla-y-documentacion.md) | BG-D62 | — | `w-05` |

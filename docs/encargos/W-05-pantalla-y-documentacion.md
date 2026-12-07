@@ -2,7 +2,7 @@ Agente de WhatsApp, Etapa W: pantalla `/taller/asistente`, menú, reglas y READM
 
 ## Contexto y autorización (Andrés, 04-dic)
 
-W-01 a W-04 dejaron el agente operativo, pero el dueño todavía enlaza teléfonos solo por prueba o script. Este pase cierra la serie: la pantalla **Asistente de WhatsApp** en `/taller/asistente` (solo `shop.manage`, escritorio) para ver si el canal está configurado, enlazar y quitar teléfonos y revisar los últimos mensajes; la entrada en el menú del personal; y la documentación que Codex sí puede tocar (`README.md`, `.claude/rules/{database,server-api,taller-domain}.md`). Decisión que rige: **BG-D59** (`blueprints/bike-garage/blueprint.md` §20.3).
+W-01 a W-04 dejaron el agente operativo, pero el dueño todavía enlaza teléfonos solo por prueba o script. Este pase cierra la serie: la pantalla **Asistente de WhatsApp** en `/taller/asistente` (solo `shop.manage`, escritorio) para ver si el canal está configurado, enlazar y quitar teléfonos y revisar los últimos mensajes; la entrada en el menú del personal; y la documentación que Codex sí puede tocar (`README.md`, `.claude/rules/{database,server-api,taller-domain}.md`). Decisión que rige: **BG-D62** (`blueprints/bike-garage/blueprint.md` §20.3).
 
 ## Lee antes
 
@@ -51,9 +51,9 @@ Rama `feat/agente-whatsapp`, sobre el commit de W-04 (árbol limpio). Pruebas pr
 
 **Documentación:**
 - `README.md`: sección nueva "Asistente de WhatsApp para el personal" (qué es, quién puede, cómo se enlaza un teléfono, qué hace y qué no, la lista de Meta remitiendo a `docs/ventanas/w-01-agente.md`, la barredora en Make.com) y las cinco variables en la tabla de entorno si el README la tiene.
-- `.claude/rules/database.md`: "diecisiete" → "dieciocho"; `← schema-agent.ts (agent_phones, agent_messages, agent_pending_actions; agente de WhatsApp para el personal, BG-D59)` al final de la cadena; `agentTables` en la lista de arreglos; una viñeta: "`agent_phones.phone_e164` es único en toda la plataforma (el webhook llega sin contexto de taller); `agent_messages.wamid` único parcial; una `agent_pending_actions` `pending` por teléfono. Nunca se borran filas: la barredora vacía `body` y fija `purged_at`."
+- `.claude/rules/database.md`: "diecisiete" → "dieciocho"; `← schema-agent.ts (agent_phones, agent_messages, agent_pending_actions; agente de WhatsApp para el personal, BG-D62)` al final de la cadena; `agentTables` en la lista de arreglos; una viñeta: "`agent_phones.phone_e164` es único en toda la plataforma (el webhook llega sin contexto de taller); `agent_messages.wamid` único parcial; una `agent_pending_actions` `pending` por teléfono. Nunca se borran filas: la barredora vacía `body` y fija `purged_at`."
 - `.claude/rules/server-api.md`: viñeta "`/api/whatsapp/webhook` es servidor a servidor: firma HMAC sobre el cuerpo crudo en vez de `isAllowedOrigin`; 200 para todo evento firmado y bien formado; `/api/tareas/agente` usa `taskGuard` como las demás tareas." y la página `/taller/asistente` en la lista de páginas con POST si la hay.
-- `.claude/rules/taller-domain.md`: viñeta "El agente de WhatsApp (`src/server/agent/**`) solo llama a funciones de este módulo con el `SessionUser` real; ninguna función del dominio sabe que existe. Las escrituras por ese canal son las siete de BG-D59 y pasan por `agent_pending_actions`."
+- `.claude/rules/taller-domain.md`: viñeta "El agente de WhatsApp (`src/server/agent/**`) solo llama a funciones de este módulo con el `SessionUser` real; ninguna función del dominio sabe que existe. Las escrituras por ese canal son las siete de BG-D62 y pasan por `agent_pending_actions`."
 
 ## No cambiar
 

@@ -8,7 +8,7 @@ import { AGENT_PENDING_MINUTES, CANCEL_PATTERN, CONFIRM_PATTERN } from "./rules.
 import { executeWriteAction } from "./tools-write.ts";
 import type { WriteProposal } from "./tools-write.ts";
 
-/** Confirmación de escrituras (BG-D59): el servidor decide con `CONFIRM_PATTERN`, nunca el modelo. */
+/** Confirmación de escrituras (BG-D62): el servidor decide con `CONFIRM_PATTERN`, nunca el modelo. */
 
 export const CONFIRM_SUFFIX = "¿Confirmo? Responde SÍ.";
 export const CANCELLED_TEXT = "Listo, no hice nada.";

@@ -4,7 +4,7 @@ Agente de WhatsApp, Etapa W: política, herramientas de lectura, bucle, orquesta
 
 Con W-01 y W-02 un mensaje del dueño entra por `/api/whatsapp/webhook`, queda en `agent_messages` como `received` y el `runner` no hace nada. Este pase hace que el agente **responda**: arma la política (system prompt), define las herramientas de **solo lectura** sobre funciones existentes de `src/server/**`, corre el bucle de herramientas sobre OpenAI con presupuesto, manda la respuesta por WhatsApp y guarda la fila `out`. Además deja la barredora `POST /api/tareas/agente` para retomar lo que una instancia de Autoscale no alcanzó a terminar. Las escrituras llegan en W-04: aquí, si el modelo pide algo que no es lectura, el agente responde que por este canal todavía no puede.
 
-Decisión que rige: **BG-D59** (`blueprints/bike-garage/blueprint.md` §20.3). El modelo **nunca toca la base**: cada herramienta llama a una función del dominio con el `SessionUser` real, así `can()`, el filtro por `actor.branchId` y la auditoría aplican igual que desde la tablet.
+Decisión que rige: **BG-D62** (`blueprints/bike-garage/blueprint.md` §20.3). El modelo **nunca toca la base**: cada herramienta llama a una función del dominio con el `SessionUser` real, así `can()`, el filtro por `actor.branchId` y la auditoría aplican igual que desde la tablet.
 
 ## Lee antes
 

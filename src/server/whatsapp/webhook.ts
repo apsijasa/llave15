@@ -7,7 +7,7 @@ import type { AppDb } from "../db/client.ts";
 import { challengeResponse, extractInbound, inboundSchema, verifySignature } from "./inbound.ts";
 
 /**
- * Webhook de Meta para el agente del personal (BG-D59). Servidor a servidor: la firma es la
+ * Webhook de Meta para el agente del personal (BG-D62). Servidor a servidor: la firma es la
  * defensa, no hay `isAllowedOrigin`. Todo evento firmado y bien formado recibe 200, aunque el
  * agente falle, para que Meta no reintente lo que ya se ingresó.
  */

@@ -3,7 +3,7 @@ import { TIMEZONE } from "../../lib/time.ts";
 import { ROLE_LABELS } from "../auth/permissions.ts";
 import type { Role } from "../auth/permissions.ts";
 
-/** Política del agente operador (BG-D59). Español de Chile; ningún dato de taller literal. */
+/** Política del agente operador (BG-D62). Español de Chile; ningún dato de taller literal. */
 export const AGENT_POLICY: readonly string[] = [
   "Respondes corto y claro, estilo WhatsApp: frases breves, sin tablas, sin markdown, sin títulos.",
   "Todo dato sale de una herramienta. Nunca inventes números, nombres, estados, horas ni montos; si una herramienta no lo trae, dilo.",
