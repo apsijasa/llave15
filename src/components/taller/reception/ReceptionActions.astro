@@ -1,0 +1,12 @@
+---
+interface Props {
+  cancelHref: string;
+}
+
+const { cancelHref } = Astro.props;
+---
+
+<div class="reception-actions">
+  <a href={cancelHref} class="reception-cancel" data-cancel>Cancelar</a>
+  <button type="submit" class="btn">Continuar al checklist</button>
+</div>

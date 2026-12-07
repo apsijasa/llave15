@@ -1,0 +1,53 @@
+---
+import "../../styles/report.css";
+---
+
+<dialog class="report-zoom" aria-labelledby="report-zoom-caption">
+  <img alt="" class="report-zoom-image" data-zoom-image />
+  <div class="report-zoom-bar">
+    <p id="report-zoom-caption" class="report-label">Foto ampliada</p>
+    <div class="report-zoom-actions">
+      <button type="button" class="btn ghost" data-zoom-step="-1">Anterior</button>
+      <button type="button" class="btn ghost" data-zoom-step="1">Siguiente</button>
+      <button type="button" class="btn ghost" data-zoom-close>Cerrar</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  // Ampliación de las fotos del informe (BG-D60): sin JavaScript las miniaturas se ven igual.
+  const dialog = document.querySelector<HTMLDialogElement>("dialog.report-zoom");
+  const thumbs = [...document.querySelectorAll<HTMLButtonElement>("button[data-zoom]")];
+  const image = dialog?.querySelector<HTMLImageElement>("[data-zoom-image]");
+  const caption = dialog?.querySelector<HTMLElement>("#report-zoom-caption");
+  let current = 0;
+
+  function show(index: number) {
+    const thumb = thumbs[(index + thumbs.length) % thumbs.length];
+    const source = thumb?.querySelector("img");
+    if (!thumb || !source || !image || !caption) return;
+    current = thumbs.indexOf(thumb);
+    image.src = source.src;
+    image.alt = source.alt;
+    caption.textContent = thumb.dataset.caption ?? "";
+  }
+
+  if (dialog && thumbs.length > 0) {
+    for (const button of dialog.querySelectorAll<HTMLButtonElement>("[data-zoom-step]")) {
+      button.hidden = thumbs.length < 2;
+      button.addEventListener("click", () => show(current + Number(button.dataset.zoomStep)));
+    }
+    dialog.querySelector("[data-zoom-close]")?.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft") show(current - 1);
+      if (event.key === "ArrowRight") show(current + 1);
+    });
+    dialog.addEventListener("close", () => thumbs[current]?.focus());
+    thumbs.forEach((thumb, index) => {
+      thumb.addEventListener("click", () => {
+        show(index);
+        dialog.showModal();
+      });
+    });
+  }
+</script>

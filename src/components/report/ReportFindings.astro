@@ -1,0 +1,30 @@
+---
+import { checksLabel } from "../../lib/report-format.ts";
+import type { ReportViewSnapshot } from "./types.ts";
+
+interface Props {
+  diagnosis: ReportViewSnapshot["diagnosis"];
+  problems: ReportViewSnapshot["problemsFound"];
+}
+const { diagnosis, problems } = Astro.props;
+const text = diagnosis?.trim() ?? "";
+const notes = problems.filter((problem) => problem.note?.trim());
+const stateLabel = { revisar: "Revisar", malo: "Malo" } as const;
+---
+
+{(text || problems.length > 0) && <section class="report-card" aria-labelledby="report-findings">
+  <h2 id="report-findings" class="report-title">Lo que encontramos</h2>
+  {text && <p class="report-text">{diagnosis}</p>}
+  {problems.length > 0 && <>
+    <h3 class="report-label">Puntos de inspección · {checksLabel(problems.length)}</h3>
+    <ul class="report-chips">
+      {problems.map((problem) => <li class="report-chip">
+        <span class="report-dot" aria-hidden="true"></span>
+        <span>{problem.item} · {stateLabel[problem.result]}</span>
+      </li>)}
+    </ul>
+    {notes.length > 0 && <ul class="report-plain report-muted">
+      {notes.map((problem) => <li class="report-text">{problem.item}: {problem.note}</li>)}
+    </ul>}
+  </>}
+</section>}

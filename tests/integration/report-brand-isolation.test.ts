@@ -207,9 +207,13 @@ it("el personal usa la marca de su sucursal en el informe y WhatsApp", async () 
   expect(decodeURIComponent(href ?? "")).toContain(
     "Hola Ana, aquí está el informe del servicio de tu bicicleta en Taller Demo:",
   );
-  expect(html).toContain(
-    `${shops.demo.shop.name} · ${shops.demo.shop.addressShort} · ${shops.demo.shop.email} · ${shops.demo.shop.phoneDisplay}`,
-  );
+  for (const value of [
+    shops.demo.shop.name,
+    shops.demo.shop.addressShort,
+    `href="mailto:${shops.demo.shop.email}"`,
+    shops.demo.shop.phoneDisplay,
+  ])
+    expect(html).toContain(value);
   expect(html).toContain("Certificaciones: Certificación Demo");
   const article = html.match(/<article\b[\s\S]*<\/article>/)?.[0];
   expect(article).toBeDefined();

@@ -1,0 +1,45 @@
+---
+import {
+  formatReportClp,
+  formatReportDate,
+  formatReportDateTime,
+  itemsLabel,
+} from "../../lib/report-format.ts";
+import type { ReportPlan, ReportViewSnapshot } from "./types.ts";
+
+interface Props {
+  snapshot: ReportViewSnapshot;
+  plan?: ReportPlan | null;
+  bookingHref?: string;
+}
+const { snapshot, plan, bookingHref } = Astro.props;
+const total = formatReportClp(snapshot.totalClp);
+const nextDate = plan?.nextMaintenanceDate ? formatReportDate(plan.nextMaintenanceDate) : null;
+const note = plan?.nextMaintenanceNote.trim() ?? "";
+---
+
+<aside class="report-summary" aria-label="Resumen del servicio">
+  <section class="report-card report-card--total" aria-labelledby="report-total">
+    <h2 id="report-total" class="report-label">Total del servicio</h2>
+    <p class="tabular-nums">{total}</p>
+    <p class="report-muted">{itemsLabel(snapshot.workDone.length)}</p>
+    {snapshot.vatClp !== undefined && <dl class="report-pairs">
+      <dt>Neto</dt><dd>{formatReportClp(snapshot.subtotalClp ?? 0)}</dd>
+      <dt>IVA ({snapshot.vatRatePercent}%)</dt><dd>{formatReportClp(snapshot.vatClp)}</dd>
+      <dt>Total</dt><dd>{total}</dd>
+    </dl>}
+  </section>
+  {nextDate && <section class="report-card" aria-labelledby="report-next">
+    <h2 id="report-next" class="report-label">Próxima mantención sugerida</h2>
+    <p class="report-title">{nextDate}</p>
+    {note && <p class="report-text report-muted">{note}</p>}
+    {bookingHref && <a class="btn report-btn" href={bookingHref}>Agendar mantención</a>}
+  </section>}
+  {(snapshot.receivedAt || snapshot.deliveredAt) && <section class="report-card" aria-labelledby="report-dates">
+    <h2 id="report-dates" class="report-label">Fechas</h2>
+    <dl class="report-pairs">
+      {snapshot.receivedAt && <><dt>Recepción</dt><dd>{formatReportDateTime(snapshot.receivedAt)}</dd></>}
+      <dt>Entrega</dt><dd>{snapshot.deliveredAt ? formatReportDateTime(snapshot.deliveredAt) : "Pendiente"}</dd>
+    </dl>
+  </section>}
+</aside>

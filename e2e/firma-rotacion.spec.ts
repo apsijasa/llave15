@@ -10,13 +10,14 @@ const LANDSCAPE = { width: 1180, height: 820 };
 async function createOrder(page: Page, name: string, phone: string): Promise<void> {
   await login(page, "owner");
   await page.goto("/taller/recepcion/nueva");
+  await page.getByRole("button", { name: "Cliente nuevo", exact: true }).tap();
   await page.getByLabel("Nombre", { exact: true }).fill(name);
   await page.getByLabel("Teléfono", { exact: true }).fill(phone);
   await page.getByLabel("Marca", { exact: true }).fill("Cannondale");
   await page.getByLabel("Modelo", { exact: true }).fill("Topstone");
   await page.getByRole("radio", { name: "Gravel", exact: true }).tap();
   await page.getByLabel("Servicio solicitado", { exact: true }).fill("Mantención general");
-  await page.getByRole("button", { name: "Crear orden", exact: true }).tap();
+  await page.getByRole("button", { name: "Continuar al checklist", exact: true }).tap();
   await expect(page).toHaveURL(/\/taller\/ordenes\/[0-9a-f-]{36}\/recepcion$/);
 }
 

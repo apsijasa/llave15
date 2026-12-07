@@ -1,0 +1,37 @@
+---
+import type { ReportPhoto, ReportViewSnapshot } from "./types.ts";
+
+interface Props {
+  snapshot: ReportViewSnapshot;
+  photos: Record<string, string>;
+  zoom?: boolean;
+}
+const { snapshot, photos, zoom = false } = Astro.props;
+const { bike } = snapshot;
+const visible = (entries: ReportPhoto[]) => entries.filter((photo) => photos[photo.photoId]);
+const groups = [
+  { title: "Antes", entries: visible(snapshot.photosBefore) },
+  { title: "Después", entries: visible(snapshot.photosAfter) },
+];
+const any = groups.some((group) => group.entries.length > 0);
+---
+
+{any && <section class="report-card" aria-labelledby="report-photos">
+  <h2 id="report-photos" class="report-title">Antes y después</h2>
+  {groups.filter((group) => group.entries.length > 0 || group.title === "Después").map((group) => <div class="report-photo-group">
+    <h3 class="report-subtitle">{group.title}</h3>
+    {group.entries.length > 0 ? <div class="report-photos">
+      {group.entries.map((photo, index) => {
+        const alt = `${group.title} del servicio: ${bike.brand} ${bike.model}, foto ${index + 1}`;
+        const caption = `${group.title} · Foto ${index + 1} de ${group.entries.length}`;
+        return zoom ? (
+          <button type="button" class="report-photo" data-zoom data-caption={caption}>
+            <img src={photos[photo.photoId]} alt={alt} loading="lazy" />
+          </button>
+        ) : (
+          <figure><img src={photos[photo.photoId]} alt={alt} loading="lazy" /></figure>
+        );
+      })}
+    </div> : <p class="report-pending">Las fotos del después se agregan al entregar la bicicleta.</p>}
+  </div>)}
+</section>}

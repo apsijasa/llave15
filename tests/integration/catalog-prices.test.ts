@@ -287,6 +287,15 @@ it("sin permiso de edición igual se ven los precios vigentes", async () => {
   expect(html).toContain("Sin precio");
 });
 
+it("la ficha dice que los precios son netos, con y sin permiso de edición", async () => {
+  const id = await create();
+  await save(id, { mtb: 33283 });
+
+  expect(await (await render(id)).text()).toContain("Precio neto");
+  holder.actor = await seedUser(owner.branchId, "mechanic");
+  expect(await (await render(id)).text()).toContain("Precio neto actual");
+});
+
 it("la ficha muestra los cinco campos con los precios actuales", async () => {
   const id = await create();
   await save(id, { mtb: 33283 });

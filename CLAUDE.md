@@ -81,6 +81,7 @@ Astro 7 (output server, @astrojs/node standalone) · TypeScript 6 · Preact (isl
 | Reglas genéricas de reserva | `src/server/booking/rules.ts` (`blocksFor`, `MAX_BIKES_PER_BOOKING`); los valores del taller, en `shops` |
 | Reglas del taller (estados, transiciones, checklists, capacidad, etiqueta, categorías, medios de pago, IVA) | `src/server/taller/rules.ts` (`VAT_RATE_PERCENT`, `vatOfNet`, `netOfGross`) |
 | Reglas de costeo | `src/server/taller/costing-rules.ts` |
+| Régimen de precios | los precios del catálogo y de los productos son **netos**; el taller nuevo nace con `branches.new_order_pricing_mode = 'neto'` (`create-shop.ts`, BG-D59) y la orden suma el IVA en `order-totals.ts`; `final` queda por compatibilidad (regla 18) y el default del esquema no cambia |
 | Totales de la orden (régimen `final`/`neto`) | `src/server/taller/order-totals.ts` (`recomputeOrderTotals`, reexportado por `items.ts`) |
 | Stock · Caja | `src/server/taller/stock.ts` (`applyStockMovement`, el único que cambia `products.stock_qty`) · `src/server/taller/cash.ts` (`requireOpenCashSession`, `recordCashMovement`) |
 | Permisos · Sesión | `src/server/auth/permissions.ts` (`can(role, action)`; costos solo con `costs.view`; `shop.manage` solo dueño) · `src/server/auth/admin-auth.ts` (`requireAdmin`, `loginRedirect`) |

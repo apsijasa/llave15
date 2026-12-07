@@ -277,7 +277,7 @@ const tabs = ORDER_TABS.filter((tab) => can(user.role, tab.permission));
     </Card>
     {editable && can(user.role, "items.add_catalog") && <Card>
       <fieldset><legend>Agregar servicio</legend><div class="fields">
-        <div class="field"><label for="serviceId">Servicio del catálogo</label>
+        <div class="field"><label for="serviceId">{order.pricingMode === "neto" ? "Servicio del catálogo (precios netos, la orden suma el IVA)" : "Servicio del catálogo"}</label>
           <select id="serviceId" name="serviceId" aria-invalid={Boolean(fieldErrors.serviceId)} aria-describedby={fieldErrors.serviceId ? "serviceId-error" : undefined}>
             <option value="">Selecciona un servicio</option>
             {catalog.map((service) => <option value={service.id} selected={submitted.serviceId === service.id} disabled={service.prices[bike.bikeType as BikeType] === undefined}>

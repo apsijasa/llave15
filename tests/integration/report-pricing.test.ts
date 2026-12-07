@@ -129,7 +129,7 @@ function expectAmount(html: string, label: string, amount: number) {
 function expectLegacyTotal(html: string) {
   const value = `$${new Intl.NumberFormat("es-CL").format(LEGACY.totalClp)}`;
   expect(html).toMatch(
-    new RegExp(`<h2[^>]*>Total</h2>\\s*<p class="tabular-nums"[^>]*>\\${value}</p>`),
+    new RegExp(`<h2[^>]*>Total del servicio</h2>\\s*<p class="tabular-nums"[^>]*>\\${value}</p>`),
   );
   expect(html).not.toContain("Neto");
   expect(html).not.toContain("IVA (");

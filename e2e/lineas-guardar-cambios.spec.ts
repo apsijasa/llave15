@@ -12,7 +12,7 @@ test("Agregar repuesto guarda antes los dos precios editados y el total cambia",
     .getByRole("radio", { name: /Specialized Rockhopper/ })
     .tap();
   await page.getByLabel("Servicio solicitado", { exact: true }).fill("Revisión general");
-  await page.getByRole("button", { name: "Crear orden", exact: true }).tap();
+  await page.getByRole("button", { name: "Continuar al checklist", exact: true }).tap();
   await expect(page).toHaveURL(/\/taller\/ordenes\/[0-9a-f-]{36}\/recepcion$/);
   const orderId = /\/ordenes\/([0-9a-f-]{36})\//.exec(page.url())?.[1] ?? "";
 

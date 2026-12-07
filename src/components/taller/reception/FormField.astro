@@ -1,0 +1,60 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import FieldError from "./FieldError.astro";
+
+interface Props {
+  id: string;
+  label: string;
+  value?: string;
+  error?: string;
+  help?: string;
+  optional?: boolean;
+  required?: boolean;
+  type?: "text" | "tel" | "email" | "textarea";
+  maxlength?: number;
+  autocomplete?: HTMLAttributes<"input">["autocomplete"];
+  inputmode?: "text" | "tel" | "email" | "numeric";
+  placeholder?: string;
+  /** Formulario dueño del campo cuando el campo vive fuera de él (atributo `form`). */
+  form?: string;
+  rows?: number;
+  /** Reglas que revisa el script de la página al salir del campo y al continuar. */
+  rules?: string;
+  class?: string;
+}
+
+const {
+  id,
+  label,
+  value = "",
+  error,
+  help,
+  optional = false,
+  required = false,
+  type = "text",
+  maxlength,
+  autocomplete,
+  inputmode,
+  placeholder,
+  form,
+  rows = 4,
+  rules,
+  class: className,
+} = Astro.props;
+const helpIds = [help && `${id}-help`, optional && `${id}-optional`].filter(Boolean).join(" ");
+const describedBy = [helpIds, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
+---
+
+<div class:list={["field", className]}>
+  <div class="field-label">
+    <label for={id}>{label}</label>
+    {optional && <span class="field-optional" id={`${id}-optional`}>(opcional)</span>}
+  </div>
+  {type === "textarea" ? (
+    <textarea id={id} name={id} form={form} required={required} maxlength={maxlength} rows={rows} aria-invalid={error ? "true" : undefined} aria-describedby={describedBy} data-rules={rules} data-help-ids={helpIds || undefined}>{value}</textarea>
+  ) : (
+    <input id={id} name={id} form={form} type={type} required={required} maxlength={maxlength} autocomplete={autocomplete} inputmode={inputmode} placeholder={placeholder} value={value} aria-invalid={error ? "true" : undefined} aria-describedby={describedBy} data-rules={rules} data-help-ids={helpIds || undefined} />
+  )}
+  {help && <p class="field-help" id={`${id}-help`}>{help}</p>}
+  {error && <FieldError id={`${id}-error`} message={error} />}
+</div>

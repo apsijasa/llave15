@@ -16,7 +16,7 @@ test("El dueño inicia la recepción desde el detalle de la reserva en la agenda
   await expect(page.getByLabel("Teléfono", { exact: true })).not.toHaveValue("");
   await expect(page.getByLabel("Correo", { exact: true })).not.toHaveValue("");
   await page.getByRole("radio", { name: "MTB", exact: true }).tap();
-  await page.getByRole("button", { name: "Crear orden", exact: true }).tap();
+  await page.getByRole("button", { name: "Continuar al checklist", exact: true }).tap();
   await expect(page).toHaveURL(/\/taller\/ordenes\/[0-9a-f-]{36}\/recepcion$/);
   const orderHeading = page.getByRole("heading", { name: /OT-\d{5}/, level: 1 });
   await expect(orderHeading).toBeVisible();
@@ -46,13 +46,14 @@ test("El mecánico recibe una bicicleta con cliente nuevo sin visitar clientes",
   page.on("framenavigated", (frame) => navigatedUrls.push(frame.url()));
   await login(page, "mechanic");
   await page.goto("/taller/recepcion/nueva");
+  await page.getByRole("button", { name: "Cliente nuevo", exact: true }).tap();
   await page.getByLabel("Nombre", { exact: true }).fill("Martín Taller");
   await page.getByLabel("Teléfono", { exact: true }).fill("9 4444 7777");
   await page.getByLabel("Marca", { exact: true }).fill("Giant");
   await page.getByLabel("Modelo", { exact: true }).fill("Talon 2");
   await page.getByRole("radio", { name: "MTB", exact: true }).tap();
   await page.getByLabel("Servicio solicitado", { exact: true }).fill("Mantención general");
-  await page.getByRole("button", { name: "Crear orden", exact: true }).tap();
+  await page.getByRole("button", { name: "Continuar al checklist", exact: true }).tap();
   await expect(page).toHaveURL(/\/taller\/ordenes\/[0-9a-f-]{36}\/recepcion$/);
   await expect(page.getByRole("heading", { name: /OT-\d{5}/, level: 1 })).toBeVisible();
   await expect(page.getByText("Martín Taller", { exact: true })).toBeVisible();

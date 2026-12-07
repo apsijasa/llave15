@@ -197,10 +197,11 @@ const notice = notices[Astro.url.searchParams.get("hecho") ?? ""];
       {canEdit ? (
       <form method="post" action={PATH}>
         <input type="hidden" name="accion" value="precios" />
+        <p class="muted">Ingresa los precios sin IVA. La orden suma el 19% al cliente.</p>
         <div class="fields catalog-price-fields">
             {BIKE_TYPES.map((type) => (
               <div class="field">
-                <label for={`price-${type}`}>Precio {BIKE_TYPE_LABELS[type]} (CLP)</label>
+                <label for={`price-${type}`}>Precio neto {BIKE_TYPE_LABELS[type]} (CLP)</label>
                 <input id={`price-${type}`} name={`precio_${type}`} type="text" inputmode="decimal" placeholder="No aplica" value={priceValues[type]} aria-invalid={Boolean(fieldErrors[`price-${type}`])} aria-describedby={fieldErrors[`price-${type}`] ? `price-error-${type}` : undefined} />
                 {fieldErrors[`price-${type}`] && <p id={`price-error-${type}`}>{fieldErrors[`price-${type}`]}</p>}
               </div>
@@ -211,8 +212,8 @@ const notice = notices[Astro.url.searchParams.get("hecho") ?? ""];
       ) : (
       <div class="scroll-x">
         <table class="dense">
-          <caption>Precios en pesos chilenos</caption>
-          <thead><tr><th scope="col">Tipo de bicicleta</th><th scope="col">Precio actual</th></tr></thead>
+          <caption>Precios netos (sin IVA) en pesos chilenos</caption>
+          <thead><tr><th scope="col">Tipo de bicicleta</th><th scope="col">Precio neto actual</th></tr></thead>
           <tbody>
             {BIKE_TYPES.map((type) => (
               <tr>
