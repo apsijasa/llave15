@@ -5,6 +5,7 @@ import { can } from "../auth/permissions.ts";
 import type { AppDb } from "../db/client.ts";
 import { products, suppliers } from "../db/schema-inventory.ts";
 import type { InvoiceExtraction, InvoiceLine } from "./invoice-normalize.ts";
+import { suggestSkus } from "./purchase-import-sku.ts";
 
 export type SupplierMatch = { supplierId: string | null; by: "rut" | "name" | null };
 export type ProductOption = { productId: string; sku: string; name: string; unit: string };
@@ -13,6 +14,7 @@ export type LineView = InvoiceLine & {
   match: ProductOption | null;
   matchedBy: "sku" | "barcode" | null;
   suggestions: ProductOption[];
+  suggestedSku: string;
 };
 export async function matchSupplier(
   db: AppDb,
@@ -105,6 +107,11 @@ export async function matchLines(
         )
         .orderBy(asc(products.id))
     : [];
+  const skuByLine = await suggestSkus(
+    db,
+    actor,
+    lines.map((line) => line.code),
+  );
   return Promise.all(
     lines.map(async (line, index) => {
       const code = line.code?.toLowerCase();
@@ -117,6 +124,7 @@ export async function matchLines(
       return {
         ...line,
         index,
+        suggestedSku: skuByLine[index] ?? "",
         match,
         matchedBy: sku ? "sku" : barcode ? "barcode" : null,
         suggestions: match ? [] : await suggestions(db, actor, line.description),

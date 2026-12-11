@@ -5,6 +5,7 @@ interface Props {
   index: number;
   line: { code: string | null; description: string; quantity: number; unitCostClp: number };
   cost: string;
+  suggestedSku?: string;
   match: Product | null;
   suggestions: Product[];
   options: Option[];
@@ -12,14 +13,15 @@ interface Props {
   values: Record<string, string> | null;
   errors: Record<string, string>;
 }
-const { index, line, cost, match, suggestions, options, categories, values, errors } = Astro.props;
+const { index, line, cost, suggestedSku, match, suggestions, options, categories, values, errors } =
+  Astro.props;
 const prefix = `line-${index}-`;
 const defaults: Record<string, string> = {
   mode: match ? "existing" : "create",
   productId: match?.productId ?? "",
   quantity: String(line.quantity),
   unitCostClp: String(line.unitCostClp),
-  sku: line.code ?? "",
+  sku: suggestedSku ?? line.code ?? "",
   name: line.description.slice(0, 120),
   category: "repuesto",
   unit: "unidad",
