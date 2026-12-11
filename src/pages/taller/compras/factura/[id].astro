@@ -211,7 +211,7 @@ const totals = [
             {fields.notes && <p class="field-error" id={errorId("notes")}>{fields.notes}</p>}
           </div>
         </fieldset>
-        {view.lines.map(line => <ImportLineRow index={line.index} line={line} cost={formatClp(line.unitCostClp)} match={line.match} suggestions={line.suggestions} options={productOptions} categories={categories} values={values} errors={fields} />)}
+        {view.lines.map(line => <ImportLineRow index={line.index} line={line} cost={formatClp(line.unitCostClp)} suggestedSku={line.suggestedSku} match={line.match} suggestions={line.suggestions} options={productOptions} categories={categories} values={values} errors={fields} />)}
         <dl class="data">
           {totals.map(([label, total]) => <><dt>{label} leído</dt><dd class="mono">{total === null ? "Sin información" : formatClp(total)}</dd></>)}
           <dt>Suma de líneas no omitidas</dt><dd class="mono">{formatClp(sum)}</dd>
