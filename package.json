@@ -25,6 +25,7 @@
     "bg:check": "node --env-file-if-exists=.env scripts/bg-check.ts",
     "platform:admin": "node --env-file-if-exists=.env scripts/platform-admin.ts",
     "admin:set-password": "node --env-file-if-exists=.env scripts/admin-set-password.ts",
+    "pickup-fee:backfill": "node --env-file-if-exists=.env scripts/pickup-fee-backfill.ts",
     "reminders:send": "node --env-file-if-exists=.env scripts/reminders-send.ts",
     "library:import": "node --env-file-if-exists=.env scripts/library-import.ts",
     "library:export": "node --env-file-if-exists=.env scripts/library-export.ts",

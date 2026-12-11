@@ -16,7 +16,7 @@ import { isAllowedTransition, netOfGross, normalizeOrderStatus, TAX_DOC_TYPES } 
 import type { OrderStatus } from "./rules.ts";
 import { canAccessOrder } from "./status.ts";
 
-const PICKUP_FEE_DESCRIPTION = "Retiro y devolución a domicilio";
+export const PICKUP_FEE_DESCRIPTION = "Retiro y devolución a domicilio";
 
 export function formatOrderNumber(n: number): string {
   return `OT-${String(n).padStart(5, "0")}`;
@@ -241,9 +241,9 @@ async function insertReceptionOrder(
     await addPickupFeeItem(db, actor, order, pickupFeeClp, now);
   return order;
 }
-async function addPickupFeeItem(
+export async function addPickupFeeItem(
   db: AppDb,
-  actor: SessionUser,
+  actor: { id: string; branchId: string },
   order: { id: string; pricingMode: string },
   feeClp: number,
   now: Date,
