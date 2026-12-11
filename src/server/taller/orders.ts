@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { SessionUser } from "../auth/admin-auth.ts";
 import { can } from "../auth/permissions.ts";
 import type { AppDb } from "../db/client.ts";
-import { workOrders, workOrderStatusHistory } from "../db/schema-orders.ts";
+import { workOrderItems, workOrders, workOrderStatusHistory } from "../db/schema-orders.ts";
 import { bikes, customers } from "../db/schema-taller.ts";
 import { bookingBikes, bookings } from "../db/schema.ts";
 import { recordAudit } from "./audit.ts";
@@ -11,9 +11,12 @@ import { bookingInActorShop } from "./booking-reception.ts";
 import { bikeFormSchema, insertBike, listBikesOfCustomer } from "./bikes.ts";
 import { customerFormSchema, findCustomerByPhone, insertCustomer } from "./customers.ts";
 import { allocateNewOrder } from "./order-creation.ts";
-import { isAllowedTransition, normalizeOrderStatus, TAX_DOC_TYPES } from "./rules.ts";
+import { recomputeOrderTotals } from "./order-totals.ts";
+import { isAllowedTransition, netOfGross, normalizeOrderStatus, TAX_DOC_TYPES } from "./rules.ts";
 import type { OrderStatus } from "./rules.ts";
 import { canAccessOrder } from "./status.ts";
+
+const PICKUP_FEE_DESCRIPTION = "Retiro y devolución a domicilio";
 
 export function formatOrderNumber(n: number): string {
   return `OT-${String(n).padStart(5, "0")}`;
@@ -139,10 +142,10 @@ async function requireAvailableBooking(
   db: AppDb,
   actor: SessionUser,
   bookingId: string | null,
-): Promise<number> {
-  if (bookingId === null) return 1;
+): Promise<{ position: number; pickupFeeClp: number }> {
+  if (bookingId === null) return { position: 1, pickupFeeClp: 0 };
   const [booking] = await db
-    .select({ id: bookings.id, bikeCount: bookings.bikeCount })
+    .select({ id: bookings.id, bikeCount: bookings.bikeCount, pickupFeeClp: bookings.pickupFeeClp })
     .from(bookings)
     .where(and(eq(bookings.id, bookingId), eq(bookings.branchId, actor.branchId)))
     .for("update");
@@ -155,7 +158,7 @@ async function requireAvailableBooking(
   if (already >= booking.bikeCount) {
     throw new ReceptionError({ ok: false, code: "booking_taken" });
   }
-  return already + 1;
+  return { position: already + 1, pickupFeeClp: booking.pickupFeeClp };
 }
 async function receptionCustomer(db: AppDb, actor: SessionUser, input: ReceptionInput, now: Date) {
   if (input.customerId !== null) {
@@ -205,7 +208,11 @@ async function insertReceptionOrder(
   input: ReceptionInput,
   now: Date,
 ) {
-  const bookingPosition = await requireAvailableBooking(db, actor, input.bookingId);
+  const { position: bookingPosition, pickupFeeClp } = await requireAvailableBooking(
+    db,
+    actor,
+    input.bookingId,
+  );
   const customer = await receptionCustomer(db, actor, input, now);
   const bike = await receptionBike(db, actor, customer.id, input, now);
   const { number, pricingMode } = await allocateNewOrder(db, actor.branchId);
@@ -229,7 +236,32 @@ async function insertReceptionOrder(
     .onConflictDoNothing({ target: [workOrders.bookingId, workOrders.bookingPosition] })
     .returning();
   if (!order) throw new ReceptionError({ ok: false, code: "booking_taken" });
+  // El retiro a domicilio se cobra una vez por reserva: en la orden de la primera bici.
+  if (bookingPosition === 1 && pickupFeeClp > 0)
+    await addPickupFeeItem(db, actor, order, pickupFeeClp, now);
   return order;
+}
+async function addPickupFeeItem(
+  db: AppDb,
+  actor: SessionUser,
+  order: { id: string; pricingMode: string },
+  feeClp: number,
+  now: Date,
+) {
+  await db.insert(workOrderItems).values({
+    branchId: actor.branchId,
+    workOrderId: order.id,
+    kind: "servicio",
+    origin: "inicial",
+    description: PICKUP_FEE_DESCRIPTION,
+    quantity: 1,
+    // El recargo de la reserva es el precio final al cliente; en régimen neto se suma el IVA después.
+    unitPriceClp: order.pricingMode === "neto" ? netOfGross(feeClp) : feeClp,
+    createdBy: actor.id,
+    createdAt: now,
+    updatedAt: now,
+  });
+  await recomputeOrderTotals(db, order.id, now);
 }
 export async function startReception(
   db: AppDb,
