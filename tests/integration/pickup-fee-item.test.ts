@@ -13,6 +13,10 @@ import {
 import { insertBike } from "../../src/server/taller/bikes.ts";
 import { insertCustomer } from "../../src/server/taller/customers.ts";
 import { startReception } from "../../src/server/taller/orders.ts";
+import {
+  backfillPickupFees,
+  findOrdersMissingPickupFee,
+} from "../../src/server/taller/pickup-fee-backfill.ts";
 import { type TestDb, createTestDb } from "../helpers/pglite.ts";
 
 const NOW = new Date("2026-10-07T15:00:00.000Z");
@@ -139,4 +143,31 @@ it("una reserva en el taller no agrega recargo", async () => {
   const result = await recibir(booking);
   if (!result.ok) throw new Error("Falta la orden.");
   expect(await lineasDe(result.orderId)).toEqual([]);
+});
+
+it("el relleno agrega el recargo a una orden abierta antigua, una sola vez", async () => {
+  const booking = await reserva(1);
+  const result = await recibir(booking);
+  if (!result.ok) throw new Error("Falta la orden.");
+  // Una orden creada antes del cambio: sin la línea y con el total en cero.
+  await test.db.delete(workOrderItems).where(eq(workOrderItems.workOrderId, result.orderId));
+  await test.db.update(workOrders).set({ totalClp: 0 }).where(eq(workOrders.id, result.orderId));
+  expect(await findOrdersMissingPickupFee(test.db)).toHaveLength(1);
+  expect(await backfillPickupFees(test.db, NOW)).toBe(1);
+  expect(await lineasDe(result.orderId)).toMatchObject([{ unitPriceClp: 15000 }]);
+  const [order] = await test.db.select().from(workOrders).where(eq(workOrders.id, result.orderId));
+  expect(order?.totalClp).toBe(15000);
+  expect(await backfillPickupFees(test.db, NOW)).toBe(0);
+});
+
+it("el relleno no toca órdenes cerradas", async () => {
+  const booking = await reserva(1);
+  const result = await recibir(booking);
+  if (!result.ok) throw new Error("Falta la orden.");
+  await test.db.delete(workOrderItems).where(eq(workOrderItems.workOrderId, result.orderId));
+  await test.db
+    .update(workOrders)
+    .set({ status: "cancelada", totalClp: 0 })
+    .where(eq(workOrders.id, result.orderId));
+  expect(await backfillPickupFees(test.db, NOW)).toBe(0);
 });
