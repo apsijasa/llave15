@@ -8,6 +8,7 @@ import { loginRedirect, requireAdmin, SESSION_COOKIE } from "../../../server/aut
 import { can, forbiddenResponse } from "../../../server/auth/permissions.ts";
 import { getDb } from "../../../server/db/client.ts";
 import { createProduct, productFormSchema } from "../../../server/taller/products.ts";
+import { suggestSkus } from "../../../server/taller/purchase-import-sku.ts";
 import { PRODUCT_CATEGORIES, PRODUCT_CATEGORY_LABELS } from "../../../server/taller/rules.ts";
 
 export const prerender = false;
@@ -26,7 +27,7 @@ if (!user)
 if (!can(user.role, "inventory.adjust")) return forbiddenResponse();
 Astro.response.headers.set("cache-control", "no-store");
 const fields: { key: string; label: string; max?: number; limit?: number; required: boolean }[] = [
-  { key: "sku", label: "SKU", max: 40, required: true },
+  { key: "sku", label: "SKU", max: 40, required: false },
   { key: "name", label: "Nombre", max: 120, required: true },
   { key: "unit", label: "Unidad", max: 20, required: true },
   { key: "costClp", label: "Costo neto", limit: 10_000_000, required: true },
@@ -45,6 +46,7 @@ let values: Record<string, string> = {
   stockQty: "0",
   minStock: "0",
 };
+if (Astro.request.method !== "POST") values.sku = (await suggestSkus(db, user, [null]))[0] ?? "";
 const fieldErrors: Record<string, string> = {};
 let error = "";
 if (Astro.request.method === "POST") {
@@ -52,6 +54,7 @@ if (Astro.request.method === "POST") {
   if (!can(user.role, "inventory.adjust")) return forbiddenResponse();
   const form = await Astro.request.formData();
   values = Object.fromEntries([...form].map(([key, value]) => [key, String(value)]));
+  if (!values.sku?.trim()) values.sku = (await suggestSkus(db, user, [null]))[0] ?? "";
   forSale = values.forSale === "1";
   const parsed = productFormSchema.safeParse({ ...values, forSale });
   if (!parsed.success) {
@@ -109,7 +112,8 @@ if (Astro.request.method === "POST") {
           {fields.map((field) => (
             <div class="field">
               <label for={field.key}>{field.label}</label>
-              <input id={field.key} name={field.key} type={field.limit === undefined ? "text" : "number"} required={field.required} maxlength={field.max} min={field.limit === undefined ? undefined : 0} max={field.limit} step={field.limit === undefined ? undefined : 1} value={values[field.key] ?? ""} aria-invalid={Boolean(fieldErrors[field.key])} aria-describedby={[fieldErrors[field.key] ? `${field.key}-error` : "", field.key === "supplierId" ? "supplier-help" : "", field.key === "serialNumber" ? "serial-help" : "", field.key === "priceClp" ? "price-help" : ""].filter(Boolean).join(" ") || undefined} />
+              <input id={field.key} name={field.key} type={field.limit === undefined ? "text" : "number"} required={field.required} maxlength={field.max} min={field.limit === undefined ? undefined : 0} max={field.limit} step={field.limit === undefined ? undefined : 1} value={values[field.key] ?? ""} aria-invalid={Boolean(fieldErrors[field.key])} aria-describedby={[fieldErrors[field.key] ? `${field.key}-error` : "", field.key === "sku" ? "sku-help" : "", field.key === "supplierId" ? "supplier-help" : "", field.key === "serialNumber" ? "serial-help" : "", field.key === "priceClp" ? "price-help" : ""].filter(Boolean).join(" ") || undefined} />
+              {field.key === "sku" && <p id="sku-help" class="muted">Se genera solo (REP-000001, REP-000002…). Puedes cambiarlo o dejarlo vacío.</p>}
               {field.key === "supplierId" && <p id="supplier-help" class="muted">Identificador del proveedor, si corresponde.</p>}
               {field.key === "serialNumber" && <p id="serial-help" class="muted">Obligatorio para una bicicleta usada.</p>}
                 {field.key === "priceClp" && <p id="price-help" class="muted">Obligatorio si es para la venta.</p>}
