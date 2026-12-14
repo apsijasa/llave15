@@ -124,3 +124,24 @@ export async function taskScopes(db: AppDb): Promise<(BookingScope | undefined)[
   if (rows.length === 1 && only) return only.status === "activo" ? [undefined] : [];
   return activeShopScopes(db);
 }
+
+/** Sucursales de un taller, de la más antigua a la más nueva (página pública de reservas). */
+export async function branchesOfShop(
+  db: AppDb,
+  shopId: string,
+): Promise<{ id: string; name: string }[]> {
+  return db
+    .select({ id: branches.id, name: branches.name })
+    .from(branches)
+    .where(eq(branches.shopId, shopId))
+    .orderBy(asc(branches.createdAt), asc(branches.id));
+}
+
+/** Igual que `branchesOfShop` pero por `slug`; vacío si el taller no existe o no está activo. */
+export async function branchesOfShopBySlug(
+  db: AppDb,
+  slug: string,
+): Promise<{ id: string; name: string }[]> {
+  const first = await scopeBySlug(db, slug);
+  return first ? branchesOfShop(db, first.shopId) : [];
+}

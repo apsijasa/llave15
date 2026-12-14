@@ -139,6 +139,7 @@ function fieldsOf(error: z.ZodError): Record<string, string> {
 
 const availabilitySchema = z.object({
   taller: z.string().optional(),
+  sucursal: z.uuid().optional(),
   desde: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Elige un día."),
   dias: z.coerce
     .number()
@@ -151,6 +152,7 @@ const availabilitySchema = z.object({
 
 const bookingFields = z.strictObject({
   taller: z.string().optional(),
+  sucursal: z.uuid().optional(),
   mode: z.enum(["taller", "retiro"], "Elige cómo nos entregas la bici."),
   service_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Elige un día."),
   start: z.string().regex(/^\d{2}:(00|30)$/, "Elige un bloque."),
@@ -207,7 +209,7 @@ function bookingSchemaFor(config: BookingConfig) {
 type BookingData = z.infer<ReturnType<typeof bookingSchemaFor>>;
 
 async function resolveScope(ctx: HandlerContext, raw: unknown): Promise<BookingScope | Response> {
-  const parsed = z.object({ taller: z.string().optional() }).safeParse(raw ?? {});
+  const parsed = availabilitySchema.pick({ taller: true, sucursal: true }).safeParse(raw ?? {});
   if (!parsed.success) {
     return errorResponse(422, "validation_error", MESSAGES.validation, fieldsOf(parsed.error));
   }
@@ -215,7 +217,7 @@ async function resolveScope(ctx: HandlerContext, raw: unknown): Promise<BookingS
     const scope =
       parsed.data.taller === undefined
         ? (ctx.scope ?? (await singleShopScope(ctx.db)))
-        : await scopeBySlug(ctx.db, parsed.data.taller);
+        : await scopeBySlug(ctx.db, parsed.data.taller, parsed.data.sucursal);
     return scope ?? errorResponse(404, "shop_not_found", MESSAGES.shop_not_found);
   } catch (error) {
     if (!(error instanceof ShopScopeError)) throw error;
@@ -228,6 +230,7 @@ async function resolveScope(ctx: HandlerContext, raw: unknown): Promise<BookingS
 export async function handleAvailability(url: URL, ctx: HandlerContext): Promise<Response> {
   const query = {
     taller: url.searchParams.get("taller") ?? undefined,
+    sucursal: url.searchParams.get("sucursal") ?? undefined,
     desde: url.searchParams.get("desde") ?? undefined,
     dias: url.searchParams.get("dias") ?? undefined,
     modo: url.searchParams.get("modo") ?? undefined,
@@ -289,10 +292,7 @@ export async function checkRateLimit(
   return null;
 }
 
-/**
- * Registra el intento; solo cuentan los que pasaron la validación (un 422 no suma).
- * Con `branchId` queda en la sucursal del taller; sin él, la única sucursal (BG-D3).
- */
+/** Registra el intento (un 422 no suma); con `branchId` queda en esa sucursal, sin él en la única (BG-D3). */
 export async function recordAttempt(ctx: HandlerContext, branchId?: string): Promise<void> {
   const ipHash = rateLimitKey(ctx);
   if (ipHash !== null) {

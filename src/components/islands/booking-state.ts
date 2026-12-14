@@ -2,6 +2,9 @@ import { createContext } from "preact";
 
 export type IslandShop = {
   slug: string;
+  /** Solo con varias sucursales: la que eligió el cliente (el servidor usa la primera sin ella). */
+  branchId?: string;
+  branchName?: string;
   name: string;
   addressShort: string;
   email?: string;
