@@ -246,6 +246,10 @@ export const adminSessions = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     tokenHash: text("token_hash").notNull(),
+    /** Sucursal activa del dueño (multi-sucursal); null = la de su usuario. */
+    activeBranchId: uuid("active_branch_id").references(() => branches.id, {
+      onDelete: "set null",
+    }),
     expiresAt: instant("expires_at").notNull(),
     revokedAt: instant("revoked_at"),
     createdAt: createdAt(),

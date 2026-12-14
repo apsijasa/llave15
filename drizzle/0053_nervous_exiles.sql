@@ -1,0 +1,2 @@
+ALTER TABLE "admin_sessions" ADD COLUMN "active_branch_id" uuid;--> statement-breakpoint
+ALTER TABLE "admin_sessions" ADD CONSTRAINT "admin_sessions_active_branch_id_branches_id_fk" FOREIGN KEY ("active_branch_id") REFERENCES "public"."branches"("id") ON DELETE set null ON UPDATE no action;

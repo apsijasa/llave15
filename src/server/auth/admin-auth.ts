@@ -228,6 +228,47 @@ export async function loginAdmin(
 /** Un token de sesión mide 43 caracteres base64url; lo demás no llega a la base. */
 const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{32,128}$/);
 
+/** La sucursal activa solo vale para el dueño y si sigue siendo del mismo taller. */
+async function activeBranchFor(
+  db: AppDb,
+  role: string,
+  shopId: string,
+  activeBranchId: string | null,
+): Promise<string | null> {
+  if (!activeBranchId || role !== "owner") return null;
+  const [branch] = await db
+    .select({ id: branches.id })
+    .from(branches)
+    .where(and(eq(branches.id, activeBranchId), eq(branches.shopId, shopId)));
+  return branch?.id ?? null;
+}
+
+/** El dueño cambia de sucursal activa dentro de su taller; vale para esta sesión. */
+export async function switchActiveBranch(
+  db: AppDb,
+  actor: SessionUser,
+  token: string | undefined,
+  branchId: string,
+  now: Date,
+): Promise<boolean> {
+  const parsed = tokenSchema.safeParse(token);
+  if (!parsed.success || actor.role !== "owner") return false;
+  const [mine] = await db
+    .select({ shopId: branches.shopId })
+    .from(branches)
+    .where(eq(branches.id, actor.branchId));
+  const [target] = await db
+    .select({ shopId: branches.shopId })
+    .from(branches)
+    .where(eq(branches.id, branchId));
+  if (!mine || !target || mine.shopId !== target.shopId) return false;
+  await db
+    .update(adminSessions)
+    .set({ activeBranchId: branchId, updatedAt: now })
+    .where(eq(adminSessions.tokenHash, hashSessionToken(parsed.data)));
+  return true;
+}
+
 /** `null` si no hay sesión vigente: falta, no existe, revocada o expirada. */
 export async function requireAdmin(
   db: AppDb,
@@ -245,6 +286,8 @@ export async function requireAdmin(
       name: users.name,
       role: users.role,
       branchId: users.branchId,
+      activeBranchId: adminSessions.activeBranchId,
+      shopId: shops.id,
       libraryCurator: users.libraryCurator,
       isPlatformAdmin: users.isPlatformAdmin,
     })
@@ -263,7 +306,9 @@ export async function requireAdmin(
     )
     .limit(1);
   if (!row) return null;
-  const { isPlatformAdmin, ...user } = row;
+  const { isPlatformAdmin, activeBranchId, shopId, ...rest } = row;
+  const branchId = (await activeBranchFor(db, rest.role, shopId, activeBranchId)) ?? rest.branchId;
+  const user = { ...rest, branchId };
   if (!isPlatformAdmin) return { ...user, role: user.role as Role };
   // El administrador de plataforma es además curador de la biblioteca (decisión 12).
   return { ...user, role: user.role as Role, libraryCurator: true, isPlatformAdmin: true };
