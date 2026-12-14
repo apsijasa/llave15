@@ -48,7 +48,7 @@ async function loadAvailability(
   dispatch({ type: "loadStart" });
   try {
     const response = await fetch(
-      `/api/disponibilidad?desde=${todayInSantiago()}&dias=${shop.horizonDays}&modo=${mode}&taller=${encodeURIComponent(shop.slug)}`,
+      `/api/disponibilidad?desde=${todayInSantiago()}&dias=${shop.horizonDays}&modo=${mode}&taller=${encodeURIComponent(shop.slug)}${shop.branchId ? `&sucursal=${shop.branchId}` : ""}`,
     );
     if (!response.ok) {
       throw new Error(String(response.status));
@@ -82,6 +82,7 @@ function revealFirstError(errors: FormErrors, form: HTMLFormElement | null): voi
 function requestBody(state: State, turnstileToken: string, shop: IslandShop): string {
   return JSON.stringify({
     taller: shop.slug,
+    ...(shop.branchId ? { sucursal: shop.branchId } : {}),
     mode: state.mode,
     service_date: state.selectedDate,
     start: state.selectedStart,
