@@ -43,17 +43,32 @@ export async function scopeForBranch(db: AppDb, branchId: string): Promise<Booki
   };
 }
 
-export async function scopeBySlug(db: AppDb, slug: string): Promise<BookingScope | null> {
+/**
+ * Alcance público de un taller. Con varias sucursales, `branchId` elige una (debe ser del taller);
+ * sin él se usa la sucursal más antigua, así la reserva de la primera sucursal no cambia.
+ */
+export async function scopeBySlug(
+  db: AppDb,
+  slug: string,
+  branchId?: string,
+): Promise<BookingScope | null> {
   const parsed = slugSchema.safeParse(slug);
   if (!parsed.success) return null;
   const rows = await db
     .select({ shop: shops, branchId: branches.id })
     .from(shops)
     .innerJoin(branches, eq(branches.shopId, shops.id))
-    .where(and(eq(shops.slug, parsed.data), eq(shops.status, "activo")))
-    .limit(2);
+    .where(
+      and(
+        eq(shops.slug, parsed.data),
+        eq(shops.status, "activo"),
+        branchId ? eq(branches.id, branchId) : undefined,
+      ),
+    )
+    .orderBy(asc(branches.createdAt), asc(branches.id))
+    .limit(1);
   const row = rows[0];
-  if (rows.length !== 1 || !row) return null;
+  if (!row) return null;
   return {
     shopId: row.shop.id,
     slug: row.shop.slug,
