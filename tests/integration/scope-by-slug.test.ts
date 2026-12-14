@@ -77,8 +77,14 @@ describe("alcance de reservas por slug con dos talleres", () => {
     expect(await scopeBySlug(db, "sin-sucursal")).toBeNull();
   });
 
-  it("devuelve null sin elegir una sucursal si el alcance es ambiguo", async () => {
-    await insertBranchForShop(db, shops.demo.shop.id, "Otra sucursal de prueba");
-    expect(await scopeBySlug(db, "taller-demo")).toBeNull();
+  it("con varias sucursales usa la más antigua o la elegida, sin cruzar talleres", async () => {
+    const { id: other } = await insertBranchForShop(
+      db,
+      shops.demo.shop.id,
+      "Otra sucursal de prueba",
+    );
+    expect((await scopeBySlug(db, "taller-demo"))?.branchId).toBe(shops.demo.branch.id);
+    expect((await scopeBySlug(db, "taller-demo", other))?.branchId).toBe(other);
+    expect(await scopeBySlug(db, "taller-demo", shops.vector.branch.id)).toBeNull();
   });
 });
