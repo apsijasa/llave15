@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { hashPassword } from "../auth/admin-auth.ts";
 import type { SessionUser } from "../auth/admin-auth.ts";
@@ -176,12 +176,13 @@ async function conflicts(db: AppDb, input: CreateShopInput): Promise<FieldErrors
 }
 
 async function templateBranch(db: AppDb, shopId: string): Promise<string | null> {
-  const rows = await db
+  const [row] = await db
     .select({ id: branches.id })
     .from(branches)
     .where(eq(branches.shopId, shopId))
-    .limit(2);
-  return rows.length === 1 && rows[0] ? rows[0].id : null;
+    .orderBy(asc(branches.createdAt), asc(branches.id))
+    .limit(1);
+  return row?.id ?? null;
 }
 
 /** Restricción única → campo del formulario, para la carrera entre la revisión y el insert. */
