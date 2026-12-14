@@ -4,7 +4,12 @@ import PageHeader from "../../components/taller/PageHeader.astro";
 import TallerLayout from "../../layouts/TallerLayout.astro";
 import { PLATFORM } from "../../lib/platform.ts";
 import { isAllowedOrigin } from "../../server/api/handlers.ts";
-import { loginRedirect, requireAdmin, SESSION_COOKIE } from "../../server/auth/admin-auth.ts";
+import {
+  loginRedirect,
+  requireAdmin,
+  SESSION_COOKIE,
+  switchActiveBranch,
+} from "../../server/auth/admin-auth.ts";
 import { can, forbiddenResponse } from "../../server/auth/permissions.ts";
 import { getDb } from "../../server/db/client.ts";
 import { createBranch, myBranches } from "../../server/shops/create-branch.ts";
@@ -28,6 +33,16 @@ let posted = "";
 if (Astro.request.method === "POST") {
   if (!isAllowedOrigin(Astro.request)) return forbiddenResponse();
   const form = await Astro.request.formData();
+  if (form.get("accion") === "cambiar") {
+    const ok = await switchActiveBranch(
+      db,
+      user,
+      Astro.cookies.get(SESSION_COOKIE)?.value,
+      String(form.get("branchId") ?? ""),
+      now,
+    );
+    return ok ? Astro.redirect(`${PATH}?hecho=2`, 303) : forbiddenResponse();
+  }
   posted = String(form.get("name") ?? "");
   const result = await createBranch(db, user, { name: posted }, now);
   if (result.ok) return Astro.redirect(`${PATH}?hecho=1`, 303);
@@ -37,15 +52,30 @@ if (Astro.request.method === "POST") {
 }
 const list = await myBranches(db, user);
 const done = Astro.url.searchParams.get("hecho") === "1";
+const switched = Astro.url.searchParams.get("hecho") === "2";
 ---
 
 <TallerLayout title={`Sucursales — ${PLATFORM.name}`} description="Sucursales del taller." path={PATH} user={user}>
   <div class="stack">
     <PageHeader title="Sucursales" subtitle="Cada sucursal tiene su propio inventario, caja y órdenes." />
     {done && <p role="status">Sucursal creada.</p>}
+    {switched && <p role="status">Sucursal activa cambiada.</p>}
     <Card title="Sucursales del taller">
       <ul>
-        {list.map((branch) => <li>{branch.name}</li>)}
+        {list.map((branch) => (
+          <li>
+            {branch.name}
+            {branch.id === user.branchId ? (
+              <strong> · activa</strong>
+            ) : (
+              <form method="post" action={PATH} style="display:inline">
+                <input type="hidden" name="accion" value="cambiar" />
+                <input type="hidden" name="branchId" value={branch.id} />
+                <button type="submit" class="btn ghost">Usar esta sucursal</button>
+              </form>
+            )}
+          </li>
+        ))}
       </ul>
     </Card>
     <Card title="Agregar sucursal">
