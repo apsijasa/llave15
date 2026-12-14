@@ -160,6 +160,7 @@ const notice =
 
 <TallerLayout title={`Mi taller — ${PLATFORM.name}`} description="Datos, horarios y retiro del taller." path={PATH} user={user}>
   <div class="stack">
+    <p><a href="/taller/sucursales">Sucursales</a></p>
     <PageHeader title="Mi taller" subtitle={`Página de reservas: /${shop.slug}/reservar · prefijo ${shop.codePrefix}`} />
     {notice && <p role="status">{notice}</p>}
     {Object.keys(fields).length > 0 && <p role="alert">Revisa los campos marcados.</p>}

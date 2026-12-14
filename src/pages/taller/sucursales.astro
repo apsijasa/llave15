@@ -1,0 +1,62 @@
+---
+import Card from "../../components/taller/Card.astro";
+import PageHeader from "../../components/taller/PageHeader.astro";
+import TallerLayout from "../../layouts/TallerLayout.astro";
+import { PLATFORM } from "../../lib/platform.ts";
+import { isAllowedOrigin } from "../../server/api/handlers.ts";
+import { loginRedirect, requireAdmin, SESSION_COOKIE } from "../../server/auth/admin-auth.ts";
+import { can, forbiddenResponse } from "../../server/auth/permissions.ts";
+import { getDb } from "../../server/db/client.ts";
+import { createBranch, myBranches } from "../../server/shops/create-branch.ts";
+
+export const prerender = false;
+
+const db = getDb();
+const now = new Date();
+const user = await requireAdmin(db, Astro.cookies.get(SESSION_COOKIE)?.value, now);
+if (!user) {
+  const response = Astro.redirect(loginRedirect(Astro.url.pathname), 303);
+  response.headers.set("cache-control", "no-store");
+  return response;
+}
+if (!can(user.role, "shop.manage")) return forbiddenResponse();
+Astro.response.headers.set("cache-control", "no-store");
+const PATH = "/taller/sucursales";
+
+let error: string | null = null;
+let posted = "";
+if (Astro.request.method === "POST") {
+  if (!isAllowedOrigin(Astro.request)) return forbiddenResponse();
+  const form = await Astro.request.formData();
+  posted = String(form.get("name") ?? "");
+  const result = await createBranch(db, user, { name: posted }, now);
+  if (result.ok) return Astro.redirect(`${PATH}?hecho=1`, 303);
+  if (result.code === "forbidden") return forbiddenResponse();
+  error = result.message;
+  Astro.response.status = 422;
+}
+const list = await myBranches(db, user);
+const done = Astro.url.searchParams.get("hecho") === "1";
+---
+
+<TallerLayout title={`Sucursales — ${PLATFORM.name}`} description="Sucursales del taller." path={PATH} user={user}>
+  <div class="stack">
+    <PageHeader title="Sucursales" subtitle="Cada sucursal tiene su propio inventario, caja y órdenes." />
+    {done && <p role="status">Sucursal creada.</p>}
+    <Card title="Sucursales del taller">
+      <ul>
+        {list.map((branch) => <li>{branch.name}</li>)}
+      </ul>
+    </Card>
+    <Card title="Agregar sucursal">
+      <form method="post" action={PATH} class="stack">
+        <div class="field">
+          <label for="f-name">Nombre de la sucursal</label>
+          <input id="f-name" name="name" value={posted} aria-invalid={Boolean(error)} aria-describedby={error ? "name-error" : undefined} />
+          {error && <p id="name-error" role="alert">{error}</p>}
+        </div>
+        <p><button type="submit" class="btn">Crear sucursal</button></p>
+      </form>
+    </Card>
+  </div>
+</TallerLayout>
