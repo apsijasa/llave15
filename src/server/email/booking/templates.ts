@@ -28,7 +28,7 @@ function scheduleRows(brand: EmailBrand, booking: Booking): Row[] {
   if (booking.mode === "retiro") {
     rows.push(["Modalidad", "Retiro a domicilio"]);
     rows.push(["Dirección de retiro", `${booking.address ?? ""}, ${booking.comuna ?? ""}`]);
-    rows.push(["Retiro y entrega", formatClp(booking.pickupFeeClp)]);
+    rows.push(["Retiro y entrega", `${formatClp(booking.pickupFeeClp)} + IVA`]);
   } else {
     rows.push(["Modalidad", "Entrega en el taller"]);
     rows.push(["Dirección del taller", brand.addressShort]);

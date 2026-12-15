@@ -145,7 +145,7 @@ const BOOKING = [
   ["blockMinutes", "Minutos por bloque (15, 20, 30, 45 o 60)"],
   ["minNoticeMinutes", "Antelación mínima (minutos)"],
   ["horizonDays", "Días hacia adelante"],
-  ["pickupFeeClp", "Tarifa de retiro (CLP)"],
+  ["pickupFeeClp", "Tarifa de retiro (CLP, neta: se cobra + IVA)"],
 ] as const;
 const done = Astro.url.searchParams.get("hecho");
 const notice =

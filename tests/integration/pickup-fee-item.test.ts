@@ -131,11 +131,26 @@ it("una reserva con retiro a domicilio carga el recargo una sola vez", async () 
   const second = await recibir(booking);
   if (!first.ok || !second.ok) throw new Error("Faltan las órdenes.");
   expect(await lineasDe(first.orderId)).toMatchObject([
-    { kind: "servicio", description: "Retiro y devolución a domicilio", unitPriceClp: 15000 },
+    { kind: "servicio", description: "Retiro y devolución a domicilio", unitPriceClp: 17850 },
   ]);
   expect(await lineasDe(second.orderId)).toEqual([]);
   const [order] = await test.db.select().from(workOrders).where(eq(workOrders.id, first.orderId));
-  expect(order?.totalClp).toBe(15000);
+  // Régimen final: la tarifa neta de 15.000 se carga con IVA.
+  expect(order?.totalClp).toBe(17850);
+});
+
+it("en régimen neto el recargo es la tarifa neta y la orden suma el IVA", async () => {
+  await test.db
+    .update(branches)
+    .set({ newOrderPricingMode: "neto" })
+    .where(eq(branches.id, owner.branchId));
+  const booking = await reserva(1);
+  const result = await recibir(booking);
+  if (!result.ok) throw new Error("Falta la orden.");
+  expect(await lineasDe(result.orderId)).toMatchObject([{ unitPriceClp: 15000 }]);
+  const [order] = await test.db.select().from(workOrders).where(eq(workOrders.id, result.orderId));
+  expect(order?.pricingMode).toBe("neto");
+  expect(order?.totalClp).toBe(17850);
 });
 
 it("una reserva en el taller no agrega recargo", async () => {
@@ -154,9 +169,9 @@ it("el relleno agrega el recargo a una orden abierta antigua, una sola vez", asy
   await test.db.update(workOrders).set({ totalClp: 0 }).where(eq(workOrders.id, result.orderId));
   expect(await findOrdersMissingPickupFee(test.db)).toHaveLength(1);
   expect(await backfillPickupFees(test.db, NOW)).toBe(1);
-  expect(await lineasDe(result.orderId)).toMatchObject([{ unitPriceClp: 15000 }]);
+  expect(await lineasDe(result.orderId)).toMatchObject([{ unitPriceClp: 17850 }]);
   const [order] = await test.db.select().from(workOrders).where(eq(workOrders.id, result.orderId));
-  expect(order?.totalClp).toBe(15000);
+  expect(order?.totalClp).toBe(17850);
   expect(await backfillPickupFees(test.db, NOW)).toBe(0);
 });
 

@@ -74,7 +74,7 @@ const BOOKING = [
   ["blockMinutes", "Minutos por bloque (15, 20, 30, 45 o 60)", "60"],
   ["minNoticeMinutes", "Antelación mínima (minutos)", "120"],
   ["horizonDays", "Días hacia adelante", "30"],
-  ["pickupFeeClp", "Tarifa de retiro (CLP)", "0"],
+  ["pickupFeeClp", "Tarifa de retiro (CLP, neta: se cobra + IVA)", "0"],
 ] as const;
 const value = (name: string, fallback = "") => values[name] ?? fallback;
 const errorId = (name: string) => (fields[name] ? `${name}-error` : undefined);

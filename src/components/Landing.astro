@@ -47,7 +47,7 @@ const numbers = [10, 12, 14, 16, 18, 20].map((hour) => ({
       <p class="lede">Reserva tu hora, déjala en nuestro local o te la vamos a buscar.</p>
       <div class="actions">
         <a href="#reservar" class="btn">Reservar hora</a>
-        <a href="#retiro" class="btn ghost">Retiro y devolución · {formatClp(shop.pickupFeeClp)}</a>
+        <a href="#retiro" class="btn ghost">Retiro y devolución · {formatClp(shop.pickupFeeClp)} + IVA</a>
       </div>
       <div class="hours" aria-label="Horario de recepción">
         <div class="hours-row">
@@ -152,7 +152,7 @@ const numbers = [10, 12, 14, 16, 18, 20].map((hour) => ({
   <div class="wrap split">
     <div>
       <span class="label">Retiro a domicilio</span>
-      <p class="big-price mono">{formatClp(shop.pickupFeeClp)}</p>
+      <p class="big-price mono">{formatClp(shop.pickupFeeClp)} + IVA</p>
       <h2
         class="sec-title"
         style="font-family:var(--display);font-weight:400;font-size:clamp(1.3rem,2.4vw,1.8rem);line-height:1.25"
