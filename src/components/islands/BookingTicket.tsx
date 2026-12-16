@@ -68,7 +68,7 @@ export function BookingTicket(props: TicketProps, shop?: IslandShop | null) {
       {ticketDetails(props, shop)}
       <div class="ticket-total">
         <span class="label">Recargo</span>
-        <strong>{formatClp(isPickup ? (shop?.pickupFeeClp ?? 0) : 0)}</strong>
+        <strong>{isPickup ? `${formatClp(shop?.pickupFeeClp ?? 0)} + IVA` : formatClp(0)}</strong>
       </div>
       {!done && ticketFoot(state)}
       {done && state.result && (

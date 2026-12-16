@@ -335,7 +335,7 @@ const noticeStatusLabel: Record<string, string> = {
           </section>
           <div class="ticket-total">
             <span class="label">Recargo</span>
-            <strong>{formatClp(booking.pickupFeeClp)}</strong>
+            <strong>{booking.pickupFeeClp > 0 ? `${formatClp(booking.pickupFeeClp)} + IVA` : formatClp(0)}</strong>
           </div>
           <BookingActions id={booking.id} status={booking.status} bikeCount={booking.bikeCount} orders={orders} canReceive={can(admin.role, "reception.perform")} canRetryReminder={canRetryReminder} canRetryReady={canRetryReady} />
         </Card>

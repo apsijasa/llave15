@@ -12,7 +12,7 @@ import { bikeFormSchema, insertBike, listBikesOfCustomer } from "./bikes.ts";
 import { customerFormSchema, findCustomerByPhone, insertCustomer } from "./customers.ts";
 import { allocateNewOrder } from "./order-creation.ts";
 import { recomputeOrderTotals } from "./order-totals.ts";
-import { isAllowedTransition, netOfGross, normalizeOrderStatus, TAX_DOC_TYPES } from "./rules.ts";
+import { grossOfNet, isAllowedTransition, normalizeOrderStatus, TAX_DOC_TYPES } from "./rules.ts";
 import type { OrderStatus } from "./rules.ts";
 import { canAccessOrder } from "./status.ts";
 
@@ -255,8 +255,9 @@ export async function addPickupFeeItem(
     origin: "inicial",
     description: PICKUP_FEE_DESCRIPTION,
     quantity: 1,
-    // El recargo de la reserva es el precio final al cliente; en régimen neto se suma el IVA después.
-    unitPriceClp: order.pricingMode === "neto" ? netOfGross(feeClp) : feeClp,
+    // La tarifa de retiro del taller es neta (+ IVA, como el catálogo): en régimen neto la orden
+    // suma el IVA después; en régimen final la línea ya lleva el IVA.
+    unitPriceClp: order.pricingMode === "neto" ? feeClp : grossOfNet(feeClp),
     createdBy: actor.id,
     createdAt: now,
     updatedAt: now,

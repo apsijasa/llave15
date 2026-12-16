@@ -9,7 +9,9 @@ import { seedTwoShops } from "../helpers/two-shops.ts";
 let db: AppDb;
 let close: () => Promise<void>;
 let shops: Awaited<ReturnType<typeof seedTwoShops>>;
-const now = new Date("2026-12-14T12:00:00Z");
+// Las sucursales sembradas toman la hora real de la base (defaultNow): la nueva debe quedar
+// después de ellas cualquier día que corra la prueba.
+const now = new Date(Date.now() + 60_000);
 
 describe("alta de sucursal", () => {
   beforeEach(async () => {

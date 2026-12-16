@@ -107,7 +107,7 @@ const MESSAGES = {
             </dl>
             <div class="ticket-total">
               <span class="label">Recargo</span>
-              <strong>{formatClp(booking.pickupFeeClp)}</strong>
+              <strong>{booking.pickupFeeClp > 0 ? `${formatClp(booking.pickupFeeClp)} + IVA` : formatClp(0)}</strong>
             </div>
             <div class="ticket-foot">
               {result.view === "confirm" ? (
