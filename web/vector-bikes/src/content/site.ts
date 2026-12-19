@@ -152,7 +152,7 @@ export const VECTOR_BIKES_SITE = {
     },
     {
       q: "¿Hasta dónde llega el retiro a domicilio?",
-      a: "Vitacura y Las Condes. Los $15.000 incluyen ir a buscar y devolver tu bicicleta.",
+      a: "Vitacura y Las Condes. Los $15.000 + IVA incluyen ir a buscar y devolver tu bicicleta.",
     },
     {
       q: "¿Atienden domingos y feriados?",

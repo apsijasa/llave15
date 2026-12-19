@@ -35,7 +35,7 @@ const scope = await scopeForBranch(db, user.branchId);
 if (!scope) return forbiddenResponse();
 const manualBookingSchema = manualBookingSchemaFor(scope.config);
 const pickupComunas = scope.config.pickupComunas;
-const pickupFee = formatClp(scope.config.pickupFeeClp);
+const pickupFee = `${formatClp(scope.config.pickupFeeClp)} + IVA`;
 Astro.response.headers.set("cache-control", "no-store");
 const selectionSchema = z.strictObject({
   service_date: z.iso.date("Elige una fecha válida."),

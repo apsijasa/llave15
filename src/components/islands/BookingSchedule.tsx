@@ -61,7 +61,7 @@ export function ModeFieldset({ mode, onMode }: { mode: Mode; onMode: (mode: Mode
             <span class="t">Retiro y devolución</span>
             <span class="d">{shop.pickupComunas.join(" y ")}</span>
             <span class="p">
-              {formatClp(shop.pickupFeeClp)} · usa 2 bloques ({pickupDuration(shop)})
+              {formatClp(shop.pickupFeeClp)} + IVA · usa 2 bloques ({pickupDuration(shop)})
             </span>
           </button>
         )}
