@@ -48,7 +48,7 @@ async function loadAvailability(
   dispatch({ type: "loadStart" });
   try {
     const response = await fetch(
-      `/api/disponibilidad?desde=${todayInSantiago()}&dias=${shop.horizonDays}&modo=${mode}&taller=${encodeURIComponent(shop.slug)}${shop.branchId ? `&sucursal=${shop.branchId}` : ""}`,
+      `/api/disponibilidad?desde=${todayInSantiago()}&dias=${shop.horizonDays + 1}&modo=${mode}&taller=${encodeURIComponent(shop.slug)}${shop.branchId ? `&sucursal=${shop.branchId}` : ""}`,
     );
     if (!response.ok) {
       throw new Error(String(response.status));

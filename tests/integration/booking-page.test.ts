@@ -132,6 +132,7 @@ describe("páginas públicas de reserva y privacidad por taller", () => {
       siteKey: import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "",
       shop: {
         ...VECTOR_BIKES_SITE.islandShop,
+        horizonDays: 30,
         branchId: seeded.vector.branch.id,
         privacyHref: "/vector-bikes/privacidad",
       },
@@ -159,6 +160,18 @@ describe("páginas públicas de reserva y privacidad por taller", () => {
       .where(eq(branchProfiles.branchId, seeded.demo.branch.id));
     const html = await (await render("reservar", "taller-demo")).text();
     expect(islandProps(html).shop.horizonDays).toBe(7);
+  });
+
+  it("limita a 30 días un horizonte mayor sin reducir el perfil de la sucursal", async () => {
+    await test.db
+      .update(branchProfiles)
+      .set({ horizonDays: 45 })
+      .where(eq(branchProfiles.branchId, seeded.vector.branch.id));
+
+    const html = await (
+      await render("reservar", "vector-bikes", `?sucursal=${seeded.vector.branch.id}`)
+    ).text();
+    expect(islandProps(html).shop.horizonDays).toBe(30);
   });
 
   it("publica el aviso original con los datos del Taller Demo y noindex", async () => {
@@ -274,6 +287,7 @@ describe("páginas públicas de reserva y privacidad por taller", () => {
       pickupEnabled: false,
       pickupFeeClp: 0,
       pickupComunas: [],
+      horizonDays: 30,
     });
   });
 });
