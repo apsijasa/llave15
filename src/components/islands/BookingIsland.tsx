@@ -79,7 +79,7 @@ function revealFirstError(errors: FormErrors, form: HTMLFormElement | null): voi
   scrollTo?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
 }
 
-function requestBody(state: State, turnstileToken: string, shop: IslandShop): string {
+export function requestBody(state: State, turnstileToken: string, shop: IslandShop): string {
   return JSON.stringify({
     taller: shop.slug,
     ...(shop.branchId ? { sucursal: shop.branchId } : {}),
@@ -91,7 +91,7 @@ function requestBody(state: State, turnstileToken: string, shop: IslandShop): st
     correo: state.form.correo.trim(),
     bicicleta: state.form.bicicleta.trim(),
     descripcion: state.form.descripcion.trim(),
-    ...(state.mode === "retiro"
+    ...(state.mode === "retiro" && shop.pickupEnabled
       ? { comuna: state.form.comuna, direccion: state.form.direccion.trim() }
       : {}),
     consentimiento: state.form.consentimiento,
