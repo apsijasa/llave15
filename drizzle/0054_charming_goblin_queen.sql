@@ -1,0 +1,31 @@
+CREATE TABLE "branch_profiles" (
+	"branch_id" uuid PRIMARY KEY NOT NULL,
+	"email" text NOT NULL,
+	"notify_email" text NOT NULL,
+	"phone" text NOT NULL,
+	"phone_display" text NOT NULL,
+	"street_address" text NOT NULL,
+	"address_short" text NOT NULL,
+	"locality" text NOT NULL,
+	"region" text NOT NULL,
+	"maps_url" text,
+	"reception_hours" jsonb NOT NULL,
+	"pickup_hours" jsonb NOT NULL,
+	"daily_capacity" integer NOT NULL,
+	"block_minutes" integer NOT NULL,
+	"min_notice_minutes" integer NOT NULL,
+	"horizon_days" integer NOT NULL,
+	"pickup_enabled" boolean DEFAULT false NOT NULL,
+	"pickup_fee_clp" integer DEFAULT 0 NOT NULL,
+	"pickup_comunas" text[] DEFAULT '{}'::text[] NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "branch_profiles_capacity_check" CHECK (daily_capacity between 1 and 20),
+	CONSTRAINT "branch_profiles_block_minutes_check" CHECK (block_minutes in (15, 20, 30, 45, 60)),
+	CONSTRAINT "branch_profiles_notice_check" CHECK (min_notice_minutes between 0 and 10080),
+	CONSTRAINT "branch_profiles_horizon_check" CHECK (horizon_days between 1 and 120),
+	CONSTRAINT "branch_profiles_pickup_fee_check" CHECK (pickup_fee_clp >= 0),
+	CONSTRAINT "branch_profiles_pickup_check" CHECK (not pickup_enabled or cardinality(pickup_comunas) > 0)
+);
+--> statement-breakpoint
+ALTER TABLE "branch_profiles" ADD CONSTRAINT "branch_profiles_branch_id_branches_id_fk" FOREIGN KEY ("branch_id") REFERENCES "public"."branches"("id") ON DELETE restrict ON UPDATE no action;

@@ -4,7 +4,7 @@ import type { IslandShop } from "../../components/islands/booking-state.ts";
 import PublicLayout from "../../layouts/PublicLayout.astro";
 import { getAppEnv } from "../../lib/env.ts";
 import { getDb } from "../../server/db/client.ts";
-import { profileBySlug } from "../../server/shops/profile.ts";
+import { profileForBranch, shopIdentityBySlug } from "../../server/shops/profile.ts";
 import { branchesOfShopBySlug, scopeBySlug } from "../../server/shops/scope.ts";
 
 export const prerender = false;
@@ -14,18 +14,23 @@ const db = getDb();
 const slug = Astro.params.slug ?? "";
 const branchList = await branchesOfShopBySlug(db, slug);
 const wanted = Astro.url.searchParams.get("sucursal");
-const chosenBranch = branchList.find((branch) => branch.id === wanted);
+const chosenBranch =
+  branchList.length === 1
+    ? branchList[0]
+    : branchList.find((branch) => branch.id === wanted);
 const needsChoice = branchList.length > 1 && !chosenBranch;
 const scope = await scopeBySlug(db, slug, chosenBranch?.id);
 if (!scope) return new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
-const profile = await profileBySlug(db, slug);
+const profile = chosenBranch
+  ? await profileForBranch(db, chosenBranch.id)
+  : await shopIdentityBySlug(db, slug);
 if (!profile) return new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
 
 const shop: IslandShop = {
   slug: scope.slug,
   name: profile.name,
-  addressShort: profile.addressShort,
-  email: profile.email,
+  addressShort: profile.addressShort ?? "",
+  email: profile.email ?? undefined,
   pickupEnabled: scope.config.pickupEnabled,
   pickupComunas: scope.config.pickupComunas,
   pickupFeeClp: scope.config.pickupFeeClp,
@@ -33,8 +38,11 @@ const shop: IslandShop = {
   blockMinutes: scope.config.blockMinutes,
   codePrefix: scope.config.codePrefix,
   privacyHref: `/${scope.slug}/privacidad`,
-  ...(branchList.length > 1 && chosenBranch
-    ? { branchId: chosenBranch.id, branchName: chosenBranch.name }
+  ...(chosenBranch
+    ? {
+        branchId: chosenBranch.id,
+        ...(branchList.length > 1 ? { branchName: chosenBranch.name } : {}),
+      }
     : {}),
 };
 // Indexable (BG-31): la barra final y los parámetros de campaña apuntan a esta URL.

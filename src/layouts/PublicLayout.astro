@@ -12,8 +12,8 @@ interface Props {
   profile: {
     name: string;
     logoPath: string | null;
-    addressShort: string;
-    email: string;
+    addressShort?: string | null;
+    email?: string | null;
     /** Sitio propio del taller: si lo tiene, el logo (o el nombre) enlaza ahí. */
     websiteUrl?: string | null;
   };
@@ -48,7 +48,11 @@ const brand = profile.logoPath
   <main id="contenido"><slot /></main>
   <footer class="public-foot">
     <div class="wrap">
-      <p>{profile.name} · {profile.addressShort} · <a href={`mailto:${profile.email}`}>{profile.email}</a></p>
+      <p>
+        {profile.name}
+        {profile.addressShort && <> · {profile.addressShort}</>}
+        {profile.email && <> · <a href={`mailto:${profile.email}`}>{profile.email}</a></>}
+      </p>
       <p class="public-signature">
         <img src="/brand/llave15-distintivo.svg" alt="" width="24" height="24" />
         <span>{profile.name} · {PLATFORM.footerLine}</span>

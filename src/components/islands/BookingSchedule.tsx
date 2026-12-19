@@ -2,7 +2,6 @@ import { useContext } from "preact/hooks";
 import type { ApiDay, IslandShop, Mode, State } from "./booking-state.ts";
 import { ShopContext, formatClp, timeRange } from "./booking-state.ts";
 
-const CAPACITY = 4;
 const TIMEZONE_LABEL = "es-CL";
 
 function partsOf(date: string, options: Intl.DateTimeFormatOptions): string {
@@ -11,12 +10,12 @@ function partsOf(date: string, options: Intl.DateTimeFormatOptions): string {
   );
 }
 
-function dayCaption(day: ApiDay): string {
+function dayCaption(day: ApiDay, capacity: number): string {
   if (day.status === "holiday") return "Feriado";
   if (day.status === "closed") return "Cerrado";
   if (day.status === "full") return "Completo";
   if (day.status === "blocked") return "Bloqueado";
-  return `${day.used}/${CAPACITY} bicis`;
+  return `${day.used}/${capacity} bicis`;
 }
 
 function blockLabel(state: ApiDay["blocks"][number]["state"], start: string): string {
@@ -74,11 +73,13 @@ function DayChips({
   days,
   selectedDate,
   today,
+  capacity,
   onPick,
 }: {
   days: ApiDay[];
   selectedDate: string | null;
   today: string;
+  capacity: number;
   onPick: (date: string) => void;
 }) {
   return (
@@ -97,7 +98,7 @@ function DayChips({
           <span class="dn">
             {day.date === today ? "Hoy" : partsOf(day.date, { day: "2-digit", month: "short" })}
           </span>
-          <span class="dc">{dayCaption(day)}</span>
+          <span class="dc">{dayCaption(day, capacity)}</span>
         </button>
       ))}
     </div>
@@ -137,12 +138,18 @@ export function DayFieldset({
       )}
       {empty && (
         <p class="ruler-note">
-          No hay días disponibles en las próximas dos semanas.{" "}
+          No hay días disponibles en el período consultado.{" "}
           {shop?.email ? `Escríbenos a ${shop.email}.` : "Escríbenos para coordinar otra fecha."}
         </p>
       )}
       {days.length > 0 && (
-        <DayChips days={days} selectedDate={selectedDate} today={today} onPick={onPick} />
+        <DayChips
+          days={days}
+          selectedDate={selectedDate}
+          today={today}
+          capacity={availability.status === "ready" ? availability.capacity : 0}
+          onPick={onPick}
+        />
       )}
     </fieldset>
   );
@@ -236,14 +243,14 @@ function Ruler({
 
 export const BLOCK_FIELDSET_ID = "f-bloque";
 
-function blockNote(day: ApiDay | undefined, isPickup: boolean): string {
+function blockNote(day: ApiDay | undefined, isPickup: boolean, capacity: number): string {
   if (!day) {
     return "Elige un día para ver sus bloques.";
   }
   if (day.blocks.every((block) => block.state !== "free")) {
     return "No quedan bloques para este día. Prueba otro día.";
   }
-  const left = `Quedan ${CAPACITY - day.used} de ${CAPACITY} cupos este día.`;
+  const left = `Quedan ${Math.max(0, capacity - day.used)} de ${capacity} cupos este día.`;
   return isPickup ? `${left} El retiro usa el bloque que elijas y el siguiente.` : left;
 }
 
@@ -251,12 +258,14 @@ export function BlockFieldset({
   day,
   chosen,
   isPickup,
+  capacity,
   error,
   onPick,
 }: {
   day: ApiDay | undefined;
   chosen: string[];
   isPickup: boolean;
+  capacity: number;
   error?: string;
   onPick: (start: string) => void;
 }) {
@@ -277,7 +286,7 @@ export function BlockFieldset({
           <i class="l-sel"></i>Tu reserva
         </span>
       </div>
-      <p class="ruler-note">{blockNote(day, isPickup)}</p>
+      <p class="ruler-note">{blockNote(day, isPickup, capacity)}</p>
       {error && <span class="err">{error}</span>}
     </fieldset>
   );

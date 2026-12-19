@@ -3,16 +3,29 @@ import sharp from "sharp";
 import type { SessionUser } from "../auth/admin-auth.ts";
 import { can } from "../auth/permissions.ts";
 import type { AppDb } from "../db/client.ts";
+import { branchProfiles } from "../db/schema-branch-profiles.ts";
 import { shops } from "../db/schema-shops.ts";
 import { branches } from "../db/schema.ts";
 import type { ObjectStorage } from "../storage/storage.ts";
-import { type FieldErrors, fieldErrors, shopSettingsSchema } from "./create-shop.ts";
+import {
+  type FieldErrors,
+  branchProfileSchema,
+  fieldErrors,
+  shopIdentitySchema,
+} from "./create-shop.ts";
+import {
+  branchProfileFromShop,
+  branchProfileForBranch,
+  saveBranchProfile,
+  type BranchProfileData,
+} from "./branch-profile.ts";
 
 export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 export const LOGO_SIZE_PX = 512;
 const LOGO_TYPES = ["image/jpeg", "image/png"] as const;
 
-export type MyShop = typeof shops.$inferSelect;
+export type MyShop = Omit<typeof shops.$inferSelect, keyof BranchProfileData> &
+  BranchProfileData & { branchId: string; branchName: string };
 export type UpdateResult =
   | { ok: true }
   | { ok: false; code: "forbidden" | "not_found" }
@@ -33,15 +46,24 @@ async function shopIdOf(db: AppDb, branchId: string): Promise<string | null> {
 /** La fila del taller del dueño (BG-44); `null` sin `shop.manage`. */
 export async function myShop(db: AppDb, actor: SessionUser): Promise<MyShop | null> {
   if (!can(actor.role, "shop.manage")) return null;
-  const shopId = await shopIdOf(db, actor.branchId);
-  if (!shopId) return null;
-  const [shop] = await db.select().from(shops).where(eq(shops.id, shopId)).limit(1);
-  return shop ?? null;
+  const [row] = await db
+    .select({ shop: shops, branchName: branches.name, profile: branchProfiles })
+    .from(branches)
+    .innerJoin(shops, eq(branches.shopId, shops.id))
+    .leftJoin(branchProfiles, eq(branchProfiles.branchId, branches.id))
+    .where(eq(branches.id, actor.branchId))
+    .limit(1);
+  if (!row) return null;
+  return {
+    ...row.shop,
+    ...(row.profile ?? branchProfileFromShop(row.shop)),
+    branchId: actor.branchId,
+    branchName: row.branchName,
+  };
 }
 
 /**
- * Guarda el perfil y la configuración de reservas del taller del dueño. `slug` y `code_prefix`
- * no se editan después del alta (BG-D27): el esquema no los conoce y zod los descarta.
+ * Guarda solo los datos operativos de la sucursal activa.
  */
 export async function updateMyShop(
   db: AppDb,
@@ -50,16 +72,31 @@ export async function updateMyShop(
   now: Date,
 ): Promise<UpdateResult> {
   if (!can(actor.role, "shop.manage")) return { ok: false, code: "forbidden" };
-  const parsed = shopSettingsSchema.safeParse(raw);
+  const parsed = branchProfileSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { ok: false, code: "validation_error", fields: fieldErrors(parsed.error) };
+  }
+  const branchExists = await branchProfileForBranch(db, actor.branchId);
+  if (!branchExists) return { ok: false, code: "not_found" };
+  await saveBranchProfile(db, actor.branchId, parsed.data, now);
+  return { ok: true };
+}
+
+/** Identidad compartida del taller; esta edición no toca los datos operativos de una sucursal. */
+export async function updateShopIdentity(
+  db: AppDb,
+  actor: SessionUser,
+  raw: unknown,
+  now: Date,
+): Promise<UpdateResult> {
+  if (!can(actor.role, "shop.manage")) return { ok: false, code: "forbidden" };
+  const parsed = shopIdentitySchema.safeParse(raw);
   if (!parsed.success) {
     return { ok: false, code: "validation_error", fields: fieldErrors(parsed.error) };
   }
   const shopId = await shopIdOf(db, actor.branchId);
   if (!shopId) return { ok: false, code: "not_found" };
-  await db
-    .update(shops)
-    .set({ ...parsed.data, updatedAt: now })
-    .where(eq(shops.id, shopId));
+  await db.update(shops).set({ ...parsed.data, updatedAt: now }).where(eq(shops.id, shopId));
   return { ok: true };
 }
 

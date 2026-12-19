@@ -8,8 +8,7 @@ import { HOLIDAYS } from "../booking/holidays.ts";
 import type { AppDb } from "../db/client.ts";
 import { incomeGoals } from "../db/schema-goals.ts";
 import { payments } from "../db/schema-payments.ts";
-import { shops } from "../db/schema-shops.ts";
-import { branches } from "../db/schema.ts";
+import { branchProfileForBranch } from "../shops/branch-profile.ts";
 import { recordAudit } from "./audit.ts";
 import {
   goalStatus,
@@ -161,19 +160,14 @@ export async function incomeGoalProgress(
   const today = localToday(now);
   const month = monthStart(today);
   const start = DateTime.fromISO(month, { zone: TIMEZONE });
-  const [goals, income, [shop]] = await Promise.all([
+  const [goals, income, branchProfile] = await Promise.all([
     goalsThrough(db, actor, month),
     monthlyIncome(db, actor, start.minus({ months: 6 }), today),
-    db
-      .select({ hours: shops.receptionHours })
-      .from(branches)
-      .innerJoin(shops, eq(shops.id, branches.shopId))
-      .where(eq(branches.id, actor.branchId))
-      .limit(1),
+    branchProfileForBranch(db, actor.branchId),
   ]);
   const goalClp = goals[0]?.amountClp || null;
   const incomeClp = income.find((row) => row.month === month)?.incomeClp ?? 0;
-  const days = monthDayCounts(month, today, shop?.hours ?? {}, HOLIDAYS);
+  const days = monthDayCounts(month, today, branchProfile?.receptionHours ?? {}, HOLIDAYS);
   const projectedClp = projectIncome(incomeClp, days.elapsed, days.total);
   return {
     month,

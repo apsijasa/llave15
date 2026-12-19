@@ -159,6 +159,7 @@ type StageProps = {
 
 function BookingStage({ state, dispatch, shop, today, chosen, turnstileRef }: StageProps) {
   const days = state.availability.status === "ready" ? state.availability.days : [];
+  const capacity = state.availability.status === "ready" ? state.availability.capacity : 0;
   const day = days.find((item) => item.date === state.selectedDate);
   const isPickup = state.mode === "retiro";
   return (
@@ -176,6 +177,7 @@ function BookingStage({ state, dispatch, shop, today, chosen, turnstileRef }: St
         day={day}
         chosen={chosen}
         isPickup={isPickup}
+        capacity={capacity}
         error={state.errors.bloque}
         onPick={(start) => dispatch({ type: "selectStart", start })}
       />

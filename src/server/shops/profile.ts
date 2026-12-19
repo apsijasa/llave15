@@ -4,11 +4,13 @@ import { hashCancelToken } from "../booking/tokens.ts";
 import type { AppDb } from "../db/client.ts";
 import { workOrderApprovals } from "../db/schema-orders.ts";
 import { orderTrackingTokens, serviceReports } from "../db/schema-reports.ts";
+import { branchProfiles } from "../db/schema-branch-profiles.ts";
 import type { WeekHours } from "../db/schema-shops.ts";
 import { shops } from "../db/schema-shops.ts";
 import { bookings, branches } from "../db/schema.ts";
 import type { ObjectStorage } from "../storage/storage.ts";
 import { hashShareToken } from "../taller/share-tokens.ts";
+import { branchProfileFromShop, type BranchProfileData } from "./branch-profile.ts";
 
 /** Lo que ve el cliente del taller: nombre, contacto, dirección, horarios y logo (BG-17). */
 export type ShopProfile = {
@@ -35,6 +37,20 @@ export type ShopProfile = {
   pickupHours: WeekHours;
 };
 
+/** Identidad compartida para páginas que todavía no tienen una sucursal elegida. */
+export type ShopIdentityProfile = Pick<
+  ShopProfile,
+  | "shopId"
+  | "slug"
+  | "name"
+  | "instagramUrl"
+  | "instagramHandle"
+  | "websiteUrl"
+  | "logoKey"
+  | "logoPath"
+  | "certifications"
+> & { addressShort: null; email: null };
+
 export type ShareTokenKind = "seguimiento" | "informe" | "aprobacion";
 
 type ShopRow = typeof shops.$inferSelect;
@@ -50,39 +66,61 @@ function instagramHandleOf(url: string | null): string | null {
   return segment ? `@${segment}` : null;
 }
 
-export function profileFromShop(row: ShopRow): ShopProfile {
+export function profileFromShop(
+  row: ShopRow,
+  branchProfile: BranchProfileData = branchProfileFromShop(row),
+): ShopProfile {
   return {
     shopId: row.id,
     slug: row.slug,
     name: row.name,
-    email: row.email,
-    notifyEmail: row.notifyEmail,
-    phone: row.phone,
-    phoneDisplay: row.phoneDisplay,
-    streetAddress: row.streetAddress,
-    addressShort: row.addressShort,
-    locality: row.locality,
-    region: row.region,
-    mapsUrl: row.mapsUrl,
+    email: branchProfile.email,
+    notifyEmail: branchProfile.notifyEmail,
+    phone: branchProfile.phone,
+    phoneDisplay: branchProfile.phoneDisplay,
+    streetAddress: branchProfile.streetAddress,
+    addressShort: branchProfile.addressShort,
+    locality: branchProfile.locality,
+    region: branchProfile.region,
+    mapsUrl: branchProfile.mapsUrl,
     instagramUrl: row.instagramUrl,
     instagramHandle: instagramHandleOf(row.instagramUrl),
     websiteUrl: row.websiteUrl,
     logoKey: row.logoKey,
     logoPath: row.logoKey ? `/${row.slug}/logo` : null,
     certifications: [...row.certifications],
-    receptionHours: row.receptionHours,
-    pickupHours: row.pickupHours,
+    receptionHours: branchProfile.receptionHours,
+    pickupHours: branchProfile.pickupHours,
+  };
+}
+
+function identityFromShop(row: ShopRow): ShopIdentityProfile {
+  return {
+    shopId: row.id,
+    slug: row.slug,
+    name: row.name,
+    addressShort: null,
+    email: null,
+    instagramUrl: row.instagramUrl,
+    instagramHandle: instagramHandleOf(row.instagramUrl),
+    websiteUrl: row.websiteUrl,
+    logoKey: row.logoKey,
+    logoPath: row.logoKey ? `/${row.slug}/logo` : null,
+    certifications: [...row.certifications],
   };
 }
 
 export async function profileForBranch(db: AppDb, branchId: string): Promise<ShopProfile | null> {
   const [row] = await db
-    .select({ shop: shops })
+    .select({ shop: shops, profile: branchProfiles })
     .from(branches)
     .innerJoin(shops, eq(branches.shopId, shops.id))
+    .leftJoin(branchProfiles, eq(branchProfiles.branchId, branches.id))
     .where(eq(branches.id, branchId))
     .limit(1);
-  return row ? profileFromShop(row.shop) : null;
+  return row
+    ? profileFromShop(row.shop, row.profile ?? branchProfileFromShop(row.shop))
+    : null;
 }
 
 const slugSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
@@ -90,7 +128,23 @@ const slugSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 export async function profileBySlug(db: AppDb, slug: string): Promise<ShopProfile | null> {
   if (!slugSchema.safeParse(slug).success) return null;
   const [row] = await db.select().from(shops).where(eq(shops.slug, slug)).limit(1);
-  return row ? profileFromShop(row) : null;
+  if (!row) return null;
+  const branchRows = await db
+    .select({ id: branches.id })
+    .from(branches)
+    .where(eq(branches.shopId, row.id))
+    .limit(2);
+  if (branchRows.length > 1) return null;
+  return branchRows[0] ? profileForBranch(db, branchRows[0].id) : profileFromShop(row);
+}
+
+export async function shopIdentityBySlug(
+  db: AppDb,
+  slug: string,
+): Promise<ShopIdentityProfile | null> {
+  if (!slugSchema.safeParse(slug).success) return null;
+  const [row] = await db.select().from(shops).where(eq(shops.slug, slug)).limit(1);
+  return row ? identityFromShop(row) : null;
 }
 
 /** El taller de la reserva a la que pertenece el token de cancelación. */
@@ -151,7 +205,7 @@ export async function handleLogoRequest(
   storage: ObjectStorage,
   slug: string,
 ): Promise<Response> {
-  const profile = await profileBySlug(db, slug);
+  const profile = await shopIdentityBySlug(db, slug);
   if (!profile?.logoKey) return NOT_FOUND();
   const body = await storage.get(profile.logoKey);
   if (!body) return NOT_FOUND();
