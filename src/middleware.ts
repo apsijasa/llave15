@@ -2,6 +2,9 @@ import { defineMiddleware } from "astro:middleware";
 import { contentionKind, contentionResponse } from "./lib/db-contention.ts";
 import { compressResponse } from "./lib/http-compression.ts";
 import { log } from "./lib/log.ts";
+import { SLOW_REQUEST_MS, serverTimingValue } from "./lib/request-timing.ts";
+
+let firstRequest = true;
 
 /**
  * El servidor standalone no comprime: el HTML, el JSON y los CSV salen con gzip desde acá.
@@ -9,9 +12,29 @@ import { log } from "./lib/log.ts";
  * "ocupado, reintenta" en vez de un 500.
  */
 export const onRequest = defineMiddleware(async (context, next) => {
+  const started = performance.now();
+  const isFirst = firstRequest;
+  firstRequest = false;
   try {
     const response = await next();
-    return compressResponse(context.request, response);
+    const elapsed = performance.now() - started;
+    if (elapsed > SLOW_REQUEST_MS || isFirst) {
+      log.info("req.timing", {
+        route: context.routePattern,
+        method: context.request.method,
+        ms: Math.round(elapsed),
+        coldstart: isFirst,
+      });
+    }
+    const compressed = compressResponse(context.request, response);
+    if (compressed.headers.get("content-type")?.startsWith("text/html")) {
+      try {
+        compressed.headers.set("server-timing", serverTimingValue(elapsed, isFirst));
+      } catch {
+        // Cabeceras inmutables (respuesta de un fetch): se omite la medición.
+      }
+    }
+    return compressed;
   } catch (error) {
     const kind = contentionKind(error);
     if (!kind) throw error;
