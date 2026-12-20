@@ -1,4 +1,5 @@
 ---
+import SmartPosLink from "../../../../components/taller/SmartPosLink.astro";
 import { z } from "zod";
 import Card from "../../../../components/taller/Card.astro";
 import OrderAmounts from "../../../../components/taller/OrderAmounts.astro";
@@ -225,6 +226,7 @@ const tabs = ORDER_TABS.filter((tab) => can(user.role, tab.permission));
       {payments.length === 0 && <p class="muted">No hay pagos registrados.</p>}
     </Card>
     {!editable && <p class="muted">Esta orden ya no admite nuevos pagos.</p>}
+    {editable && balance > 0 && can(user.role, "cash.open_close") && <SmartPosLink amount={balance} formatted={formatClp(balance)} />}
     {editable && balance > 0 && <Card><form method="post" action={PATH}>
       <input type="hidden" name="action" value="record" />
       <div class="fields">

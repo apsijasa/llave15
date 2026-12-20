@@ -1,0 +1,106 @@
+---
+import { z } from "zod";
+import Card from "../../../components/taller/Card.astro";
+import PageHeader from "../../../components/taller/PageHeader.astro";
+import TallerLayout from "../../../layouts/TallerLayout.astro";
+import { getSmartPosMode } from "../../../lib/env.ts";
+import { PLATFORM } from "../../../lib/platform.ts";
+import { isAllowedOrigin } from "../../../server/api/handlers.ts";
+import { loginRedirect, requireAdmin, SESSION_COOKIE } from "../../../server/auth/admin-auth.ts";
+import { can, forbiddenResponse } from "../../../server/auth/permissions.ts";
+import { getDb } from "../../../server/db/client.ts";
+import { formatClp } from "../../../server/email/templates.ts";
+import {
+  amountInput,
+  checkoutInput,
+  readCheckout,
+  runCheckout,
+  signCheckout,
+  startCheckout,
+} from "../../../server/getnet/checkout.ts";
+
+export const prerender = false;
+const path = "/taller/caja/smartpos";
+const now = new Date();
+const user = await requireAdmin(getDb(), Astro.cookies.get(SESSION_COOKIE)?.value, now);
+const headers = { "cache-control": "no-store" };
+if (!user)
+  return new Response(null, {
+    status: 303,
+    headers: { ...headers, location: loginRedirect(path) },
+  });
+if (!can(user.role, "cash.open_close") || !can(user.role, "payments.record"))
+  return forbiddenResponse();
+Astro.response.headers.set("cache-control", "no-store");
+const mode = getSmartPosMode(user.branchId);
+const query = z
+  .object({ monto: amountInput.optional(), prueba: z.string().max(512).optional() })
+  .safeParse(Object.fromEntries(Astro.url.searchParams));
+const previous =
+  query.success && query.data.prueba ? readCheckout(query.data.prueba, user, now) : null;
+let error = "";
+if (Astro.request.method === "POST") {
+  if (!isAllowedOrigin(Astro.request) || mode === "incomplete") return forbiddenResponse();
+  const parsed = checkoutInput.safeParse(Object.fromEntries(await Astro.request.formData()));
+  const result = parsed.success ? await runCheckout(user, parsed.data, now) : null;
+  if (result)
+    return new Response(null, {
+      status: 303,
+      headers: { ...headers, location: `${path}?prueba=${signCheckout(result, user)}` },
+    });
+  Astro.response.status = 422;
+  error = "Revisa el monto o inicia una nueva prueba si la sesión expiró.";
+} else if (Astro.request.method !== "GET") {
+  return new Response(null, { status: 405, headers: { ...headers, Allow: "GET, POST" } });
+} else if (!query.success || (query.data.prueba !== undefined && !previous)) {
+  Astro.response.status = 422;
+  error = "La prueba expiró o los datos no son válidos.";
+}
+const state = previous ?? startCheckout(now, query.success ? query.data.monto : undefined);
+const pending = state.status === "pending" || state.status === "unknown";
+const outcomes = {
+  ready: ["En espera", "Elige el monto de prueba.", "en_pausa"],
+  approved: ["Prueba aprobada", "La prueba terminó. El saldo de caja sigue igual.", "pagado"],
+  declined: ["Prueba rechazada", "El terminal rechazó la prueba.", "rejected"],
+  pending: ["Respuesta pendiente", "Consulta el resultado sin repetir el envío.", "en_pausa"],
+  unknown: ["Sin confirmar", "Consulta esta referencia antes de iniciar otra prueba.", "en_pausa"],
+  offline: ["Terminal sin conexión", "La venta de prueba no se envió.", "rejected"],
+} as const;
+const [label, detail, style] = outcomes[state.status];
+---
+<TallerLayout title={`SmartPOS Getnet — ${PLATFORM.name}`} description="Pruebas de cobro con SmartPOS." path="/taller/caja" user={user}>
+  <div class="stack">
+    <PageHeader title="SmartPOS Getnet" subtitle={mode==="demo"?"Simulación local · Sin conexión a Getnet":"Ambiente de pruebas de Getnet (UAT)"}>
+      <a slot="actions" class="btn ghost" href="/taller/caja">Volver a caja</a>
+    </PageHeader>
+    <Card title="Cobro de prueba">
+      <p>Esta prueba no cobra dinero ni registra ventas o pagos.</p>
+      {error && <p id="pos-error" role="alert">{error}</p>}
+      {mode==="incomplete"?<p role="alert">Falta completar la configuración del terminal de prueba.</p>:
+        <form class="stack" method="post" action={path}>
+          <input type="hidden" name="token" value={signCheckout(state,user)} />
+          {state.status==="ready"?<>
+            <div class="fields">
+              <div class="field">
+                <label for="amount">Monto de prueba (CLP)</label>
+                <input id="amount" name="amount" required type="number" inputmode="numeric" min="1" max="2147483647" step="1" value={state.amount} aria-invalid={Boolean(error)} aria-describedby={error?"pos-error":undefined} />
+              </div>
+              {mode==="demo"&&<div class="field"><label for="scenario">Respuesta simulada</label>
+                <select id="scenario" name="scenario">
+                  <option value="approved">Aprobada</option>
+                  <option value="declined">Rechazada</option>
+                  <option value="pending">Pendiente y luego aprobada</option>
+                  <option value="offline">Terminal sin conexión</option>
+                </select>
+              </div>}
+            </div>
+            <button class="btn" name="action" value="send" type="submit">{mode==="demo"?"Simular cobro":"Enviar al SmartPOS de prueba"}</button>
+          </>:<>
+            <div role="status"><span class={`status status--${style}`}>{label}</span><p>{detail}</p></div>
+            <dl class="data"><dt>Monto de prueba</dt><dd class="mono">{formatClp(state.amount??0)}</dd><dt>Referencia</dt><dd class="mono">{state.ticket}</dd></dl>
+            {pending?<button class="btn" name="action" value="lookup" type="submit">Consultar resultado</button>:<a href={path} class="btn ghost">Nueva prueba</a>}
+          </>}
+        </form>}
+    </Card>
+  </div>
+</TallerLayout>

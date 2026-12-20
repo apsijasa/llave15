@@ -171,6 +171,10 @@ const dateTimeFormat = new Intl.DateTimeFormat("es-CL", {
 <TallerLayout title={`Caja — ${PLATFORM.name}`} description="Caja diaria del taller." path={PATH} user={user}>
   <div class="stack cash-page">
     <PageHeader title="Caja" />
+    {can(user.role, "payments.record") && <Card title="SmartPOS Getnet" id="smartpos">
+      <p>Prueba el terminal sin mover dinero ni alterar el cierre de caja.</p>
+      <div><a class="btn ghost" href="/taller/caja/smartpos">Probar SmartPOS</a></div>
+    </Card>}
     {success && Astro.request.method === "GET" && <p role="status">{success}</p>}
     {error && <p role="alert" id="cash-error">{error}</p>}
 

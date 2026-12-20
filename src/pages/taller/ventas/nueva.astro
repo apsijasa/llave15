@@ -1,4 +1,5 @@
 ---
+import SmartPosLink from "../../../components/taller/SmartPosLink.astro";
 import { z } from "zod";
 import Card from "../../../components/taller/Card.astro";
 import PageHeader from "../../../components/taller/PageHeader.astro";
@@ -209,7 +210,7 @@ const sections = [
               <option value="">Elige el proveedor</option>
               {POS_PROVIDERS.map((provider) => <option value={provider} selected={values.posProvider === provider}>{POS_PROVIDER_LABELS[provider]}</option>)}
             </select>
-            {fieldErrors.posProvider ? <p id="posProvider-error">{fieldErrors.posProvider}</p> : <p id="pos-help" class="muted">Solo si el medio de pago es POS.</p>}
+            {fieldErrors.posProvider ? <p id="posProvider-error">{fieldErrors.posProvider}</p> : <p id="pos-help" class="muted">Solo si el medio de pago es POS. Para probar Getnet, elige POS y Getnet y pulsa Calcular total.</p>}
           </div>
         </fieldset>
         {sections.map((section) => (
@@ -240,6 +241,7 @@ const sections = [
           <dt>IVA ({VAT_RATE_PERCENT}%)</dt><dd>{formatClp(totals.vatClp)}</dd>
           <dt>Total</dt><dd>{formatClp(totals.totalClp)}</dd>
         </dl>}
+        {totals && totals.totalClp > 0 && values.method === "tarjeta" && values.posProvider === "getnet" && can(user.role, "cash.open_close") && can(user.role, "payments.record") && <SmartPosLink amount={totals.totalClp} formatted={formatClp(totals.totalClp)} />}
         <div class="sale-actions">
           <button type="submit" class="btn ghost" name="action" value="preview" disabled={products.length === 0}>Calcular total</button>
           <button type="submit" class="btn" name="action" value="record" disabled={products.length === 0}>Registrar venta</button>

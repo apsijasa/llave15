@@ -1,0 +1,31 @@
+---
+interface Props {
+  amount: number;
+  formatted: string;
+}
+const { amount, formatted } = Astro.props;
+---
+<aside class="smartpos-link" aria-label="SmartPOS Getnet">
+  <div>
+    <strong>SmartPOS Getnet · {formatted}</strong>
+    <p class="muted">Solo prueba. Registra el pago manualmente cuando confirmes el cobro real.</p>
+  </div>
+  <a class="btn ghost" target="_blank" rel="noopener noreferrer" href={`/taller/caja/smartpos?monto=${amount}`}>Probar SmartPOS (otra pestaña)</a>
+</aside>
+
+<style>
+  .smartpos-link {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+    padding:16px;
+    background:var(--ground);
+    border:1px solid var(--rule);
+    border-radius:var(--radius-card);
+    font-variant-numeric:tabular-nums;
+  }
+  .smartpos-link div {flex:1 1 240px;}
+  .smartpos-link p {margin-top:4px;}
+</style>

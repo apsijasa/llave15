@@ -352,3 +352,35 @@ export function getHostEnv(source: EnvSource = process.env): {
     PUBLIC_SITE_URL: site.success ? site.data.PUBLIC_SITE_URL : "",
   };
 }
+
+const getnetUatSchema = z.object({
+  GETNET_UAT_CLIENT_ID: required,
+  GETNET_UAT_CLIENT_SECRET: required,
+  GETNET_UAT_TERMINAL: z.string().regex(/^\d{8,9}$/),
+  GETNET_UAT_BRANCH: z
+    .string()
+    .regex(/^\d{1,6}$/)
+    .transform(Number)
+    .pipe(z.number().positive()),
+  GETNET_UAT_SERIAL: z.string().regex(/^[a-zA-Z0-9]{1,12}$/),
+});
+
+export function getGetnetUatEnv(source: EnvSource = process.env) {
+  const env = parseSource(getnetUatSchema, source);
+  return {
+    clientId: env.GETNET_UAT_CLIENT_ID,
+    clientSecret: env.GETNET_UAT_CLIENT_SECRET,
+    terminal: {
+      idTerminal: env.GETNET_UAT_TERMINAL,
+      idSucursal: env.GETNET_UAT_BRANCH,
+      serialNumber: env.GETNET_UAT_SERIAL,
+    },
+  };
+}
+
+/** La caja solo puede usar el simulador remoto en una sucursal explícita. */
+export function getSmartPosMode(branchId: string, source: EnvSource = process.env) {
+  if (source.GETNET_UAT_WEB_BRANCH_ID !== branchId || !z.uuid().safeParse(branchId).success)
+    return "demo";
+  return getnetUatSchema.safeParse(source).success ? "uat" : "incomplete";
+}
