@@ -81,23 +81,30 @@ function priceScope(actor: SessionUser, serviceId: string, bikeType?: BikeType) 
 }
 
 export async function listCatalog(db: AppDb, actor: SessionUser) {
-  const rows = await db
-    .select()
-    .from(services)
-    .where(eq(services.branchId, actor.branchId))
-    .orderBy(asc(services.name), asc(services.id));
-  const prices = await db
-    .select()
-    .from(servicePrices)
-    .innerJoin(services, eq(services.id, servicePrices.serviceId))
-    .where(and(eq(servicePrices.branchId, actor.branchId), eq(services.branchId, actor.branchId)));
+  const [rows, prices] = await Promise.all([
+    db
+      .select()
+      .from(services)
+      .where(eq(services.branchId, actor.branchId))
+      .orderBy(asc(services.name), asc(services.id)),
+    db
+      .select({
+        serviceId: servicePrices.serviceId,
+        bikeType: servicePrices.bikeType,
+        priceClp: servicePrices.priceClp,
+      })
+      .from(servicePrices)
+      .where(eq(servicePrices.branchId, actor.branchId)),
+  ]);
+  const byService = new Map<string, Partial<Record<BikeType, number>>>();
+  for (const price of prices) {
+    const group: Partial<Record<BikeType, number>> = byService.get(price.serviceId) ?? {};
+    group[price.bikeType as BikeType] = price.priceClp;
+    byService.set(price.serviceId, group);
+  }
   return rows.map((service) => ({
     ...service,
-    prices: Object.fromEntries(
-      prices
-        .filter((row) => row.service_prices.serviceId === service.id)
-        .map((row) => [row.service_prices.bikeType, row.service_prices.priceClp]),
-    ) as Partial<Record<BikeType, number>>,
+    prices: byService.get(service.id) ?? ({} as Partial<Record<BikeType, number>>),
   }));
 }
 

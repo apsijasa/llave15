@@ -5,6 +5,7 @@ import { log } from "../../lib/log.ts";
 import type { SessionUser } from "../auth/admin-auth.ts";
 import { can } from "../auth/permissions.ts";
 import type { AppDb } from "../db/client.ts";
+import { workOrders } from "../db/schema-orders.ts";
 import { auditLog } from "../db/schema-taller.ts";
 import { emailBrand, senderFor } from "../email/brand.ts";
 import { profileForBranch } from "../shops/profile.ts";
@@ -18,7 +19,7 @@ import { recordAudit } from "./audit.ts";
 import { listItems } from "./items.ts";
 import { formatOrderNumber, getOrderHeader } from "./orders.ts";
 import { PRICING_MODES, TERMINAL_STATUSES } from "./rules.ts";
-import { canAccessOrder } from "./status.ts";
+import { orderListFilter, canAccessOrder } from "./status.ts";
 import { ensureTrackingLink } from "./tracking.ts";
 
 type QuoteResult =
@@ -135,11 +136,10 @@ export async function lastQuote(
   orderId: string,
 ): Promise<{ at: Date; totalClp: number } | null> {
   if (!can(actor.role, "approvals.create")) return null;
-  const header = await getOrderHeader(db, actor, orderId);
-  if (!header || header.order.voidedAt || !canAccessOrder(actor, header.order)) return null;
   const [row] = await db
     .select({ at: auditLog.createdAt, details: auditLog.details })
     .from(auditLog)
+    .innerJoin(workOrders, and(eq(auditLog.entityId, workOrders.id), orderListFilter(actor, "all")))
     .where(
       and(
         eq(auditLog.branchId, actor.branchId),

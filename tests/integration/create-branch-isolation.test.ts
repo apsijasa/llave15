@@ -9,7 +9,7 @@ import { seedTwoShops } from "../helpers/two-shops.ts";
 let db: AppDb;
 let close: () => Promise<void>;
 let shops: Awaited<ReturnType<typeof seedTwoShops>>;
-const now = new Date("2026-12-14T12:00:00Z");
+let now: Date;
 
 describe("alta de sucursal", () => {
   beforeEach(async () => {
@@ -17,6 +17,8 @@ describe("alta de sucursal", () => {
     db = test.db;
     close = test.close;
     shops = await seedTwoShops(db);
+    // La sucursal nueva siempre se crea después de la inicial, independiente del día del test.
+    now = new Date(shops.vector.branch.createdAt.getTime() + 1000);
   });
   afterEach(async () => {
     await close();

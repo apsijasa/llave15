@@ -23,7 +23,7 @@ import {
 } from "../../../../server/taller/approvals.ts";
 import { formatOrderNumber } from "../../../../server/taller/orders.ts";
 import { grossOfNet, statusLabel, vatOfNet } from "../../../../server/taller/rules.ts";
-import { orderDetail } from "../../../../server/taller/status.ts";
+import { orderSummary } from "../../../../server/taller/status.ts";
 
 export const prerender = false;
 const headers = { "cache-control": "no-store", "referrer-policy": "same-origin" };
@@ -45,7 +45,7 @@ if (!can(user.role, "approvals.create")) return forbidden();
 for (const [name, value] of Object.entries(headers)) Astro.response.headers.set(name, value);
 const id = z.uuid().safeParse(Astro.params.id);
 if (!id.success) return new Response("Orden no encontrada.", { status: 404, headers });
-const detail = await orderDetail(db, user, id.data);
+const detail = await orderSummary(db, user, id.data);
 if (!detail.ok)
   return detail.code === "forbidden"
     ? forbidden()

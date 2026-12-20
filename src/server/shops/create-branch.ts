@@ -76,14 +76,13 @@ export async function createBranch(
 }
 
 export async function myBranches(db: AppDb, actor: SessionUser) {
-  const [mine] = await db
+  const shopId = db
     .select({ shopId: branches.shopId })
     .from(branches)
     .where(eq(branches.id, actor.branchId));
-  if (!mine) return [];
   return db
     .select({ id: branches.id, name: branches.name })
     .from(branches)
-    .where(eq(branches.shopId, mine.shopId))
+    .where(eq(branches.shopId, shopId))
     .orderBy(asc(branches.createdAt), asc(branches.id));
 }

@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import type { AppDb } from "../db/client.ts";
 import { shops } from "../db/schema-shops.ts";
@@ -183,16 +184,6 @@ async function recentFailures(db: AppDb, ipHash: string, email: string, now: Dat
   return Number(row?.n ?? 0);
 }
 
-async function branchShopActive(db: AppDb, branchId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ status: shops.status })
-    .from(branches)
-    .innerJoin(shops, eq(shops.id, branches.shopId))
-    .where(eq(branches.id, branchId))
-    .limit(1);
-  return row?.status === "activo";
-}
-
 /** Rate limit antes de la clave; correo inexistente igual paga un scrypt. */
 export async function loginAdmin(
   db: AppDb,
@@ -204,10 +195,22 @@ export async function loginAdmin(
     return { ok: false, code: "rate_limited" };
   }
 
-  const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  const [user] = await db
+    .select({
+      id: users.id,
+      role: users.role,
+      passwordHash: users.passwordHash,
+      isActive: users.isActive,
+      shopStatus: shops.status,
+    })
+    .from(users)
+    .innerJoin(branches, eq(branches.id, users.branchId))
+    .innerJoin(shops, eq(shops.id, branches.shopId))
+    .where(eq(users.email, email))
+    .limit(1);
   const matches = await loginPasswordMatches(args.password, user?.passwordHash);
   // Un taller suspendido rechaza a sus usuarios igual que a uno inactivo (BG-43).
-  const shopActive = user ? await branchShopActive(db, user.branchId) : false;
+  const shopActive = user?.shopStatus === "activo";
   if (!user || !matches || !user.isActive || !shopActive) {
     await db.insert(loginAttempts).values({ ipHash, email, createdAt: now });
     return { ok: false, code: "invalid" };
@@ -229,19 +232,7 @@ export async function loginAdmin(
 const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{32,128}$/);
 
 /** La sucursal activa solo vale para el dueño y si sigue siendo del mismo taller. */
-async function activeBranchFor(
-  db: AppDb,
-  role: string,
-  shopId: string,
-  activeBranchId: string | null,
-): Promise<string | null> {
-  if (!activeBranchId || role !== "owner") return null;
-  const [branch] = await db
-    .select({ id: branches.id })
-    .from(branches)
-    .where(and(eq(branches.id, activeBranchId), eq(branches.shopId, shopId)));
-  return branch?.id ?? null;
-}
+const selectedBranch = alias(branches, "selected_branch");
 
 /** El dueño cambia de sucursal activa dentro de su taller; vale para esta sesión. */
 export async function switchActiveBranch(
@@ -286,8 +277,7 @@ export async function requireAdmin(
       name: users.name,
       role: users.role,
       branchId: users.branchId,
-      activeBranchId: adminSessions.activeBranchId,
-      shopId: shops.id,
+      activeBranchId: selectedBranch.id,
       libraryCurator: users.libraryCurator,
       isPlatformAdmin: users.isPlatformAdmin,
     })
@@ -295,6 +285,14 @@ export async function requireAdmin(
     .innerJoin(users, eq(users.id, adminSessions.userId))
     .innerJoin(branches, eq(branches.id, users.branchId))
     .innerJoin(shops, eq(shops.id, branches.shopId))
+    .leftJoin(
+      selectedBranch,
+      and(
+        eq(selectedBranch.id, adminSessions.activeBranchId),
+        eq(selectedBranch.shopId, shops.id),
+        eq(users.role, "owner"),
+      ),
+    )
     .where(
       and(
         eq(adminSessions.tokenHash, hashSessionToken(parsed.data)),
@@ -306,8 +304,8 @@ export async function requireAdmin(
     )
     .limit(1);
   if (!row) return null;
-  const { isPlatformAdmin, activeBranchId, shopId, ...rest } = row;
-  const branchId = (await activeBranchFor(db, rest.role, shopId, activeBranchId)) ?? rest.branchId;
+  const { isPlatformAdmin, activeBranchId, ...rest } = row;
+  const branchId = activeBranchId ?? rest.branchId;
   const user = { ...rest, branchId };
   if (!isPlatformAdmin) return { ...user, role: user.role as Role };
   // El administrador de plataforma es además curador de la biblioteca (decisión 12).

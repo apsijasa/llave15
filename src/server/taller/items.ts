@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { getTableColumns, and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { SessionUser } from "../auth/admin-auth.ts";
 import { can } from "../auth/permissions.ts";
@@ -11,7 +11,7 @@ import { getOrderHeader } from "./orders.ts";
 import { reverseItemStock } from "./part-stock.ts";
 import type { BikeType } from "./rules.ts";
 import { TERMINAL_STATUSES } from "./rules.ts";
-import { canAccessOrder } from "./status.ts";
+import { orderListFilter, canAccessOrder } from "./status.ts";
 
 export { recomputeOrderTotals };
 
@@ -347,10 +347,13 @@ export async function voidItem(db: AppDb, actor: SessionUser, itemId: string, no
 }
 
 export async function listItems(db: AppDb, actor: SessionUser, orderId: string) {
-  if (!(await accessibleOrder(db, actor, orderId)).ok) return [];
   const rows = await db
-    .select()
+    .select(getTableColumns(workOrderItems))
     .from(workOrderItems)
+    .innerJoin(
+      workOrders,
+      and(eq(workOrders.id, workOrderItems.workOrderId), orderListFilter(actor, "all")),
+    )
     .where(
       and(
         eq(workOrderItems.branchId, actor.branchId),
