@@ -2,7 +2,8 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { getGetnetUatEnv, getHashEnv, getSmartPosMode } from "../../lib/env.ts";
 import type { SessionUser } from "../auth/admin-auth.ts";
-import { recordAttempt } from "./attempt.ts";
+import type { AppDb } from "../db/client.ts";
+import { findTest, reserveTest, saveResult, testScope } from "./history.ts";
 import { connectUat, saleSchema } from "./uat.ts";
 
 export const amountInput = z
@@ -28,7 +29,7 @@ export const checkoutInput = z.strictObject({
 
 function signature(payload: string, user: Actor) {
   const mode = getSmartPosMode(user.branchId);
-  const device = mode === "uat" ? getGetnetUatEnv().terminal : null;
+  const device = testScope(user)?.device;
   return createHmac("sha256", getHashEnv().SESSION_SECRET)
     .update(JSON.stringify(["smartpos", user.id, user.branchId, mode, device, payload]))
     .digest();
@@ -92,33 +93,65 @@ function simulator(
   };
 }
 
+type Input = z.infer<typeof checkoutInput>;
+async function communicate(demo: boolean, input: Input, sale: z.infer<typeof saleSchema>) {
+  let sent = input.action === "lookup";
+  try {
+    const client = await connectUat(
+      demo ? demoConfig : getGetnetUatEnv(),
+      demo ? simulator(input.scenario ?? "approved", sale) : fetch,
+    );
+    if (input.action === "lookup") return (await client.lookup(sale)).status;
+    if (!(await client.check())) return "offline";
+    sent = true;
+    return (await client.send(sale)).status;
+  } catch {
+    return sent ? "unknown" : "offline";
+  }
+}
+
 export async function runCheckout(
+  db: AppDb,
   user: Actor,
-  input: z.infer<typeof checkoutInput>,
+  input: Input,
   now: Date,
 ): Promise<State | null> {
   const state = readCheckout(input.token, user, now);
-  const mode = getSmartPosMode(user.branchId);
-  if (!state || mode === "incomplete" || (mode === "uat" && input.scenario)) return null;
+  const scope = testScope(user);
+  if (!state || !scope || (scope.environment === "uat" && input.scenario)) return null;
   const lookup = input.action === "lookup";
   if (lookup ? !["pending", "unknown"].includes(state.status) : state.status !== "ready")
     return null;
   const amount = lookup ? state.amount : input.amount;
   if (!amount) return null;
-  const sale = saleSchema.parse({ ticketNumber: state.ticket, amount, employeeId: 1 });
-  const next = { ...state, amount };
-  const demo = mode === "demo";
-  const config = demo ? demoConfig : getGetnetUatEnv();
+  const ticket = state.ticket;
+  const sale = saleSchema.parse({ ticketNumber: ticket, amount, employeeId: 1 });
+  if (lookup || !(await reserveTest(db, scope, { ticket, amount, expires: state.expires }, now))) {
+    const saved = await findTest(db, scope, ticket, now);
+    if (!saved || saved.amount !== amount) return null;
+    if (!lookup || !["pending", "unknown"].includes(saved.status)) return saved;
+  }
+  const status = await communicate(scope.environment === "demo", input, sale);
+  return saveResult(db, scope, ticket, status, now);
+}
+
+export const connectionInput = z.strictObject({
+  action: z.literal("check"),
+  token: checkoutInput.shape.token,
+});
+
+/** Diagnóstico sin venta. La pantalla distingue el simulador de la conexión UAT. */
+export async function checkTerminal(user: Actor, token: string, now: Date) {
+  const scope = testScope(user);
+  if (!scope || readCheckout(token, user, now)?.status !== "ready") return null;
   try {
+    const demo = scope.environment === "demo";
     const client = await connectUat(
-      config,
-      demo ? simulator(input.scenario ?? "approved", sale) : fetch,
+      demo ? demoConfig : getGetnetUatEnv(),
+      demo ? simulator("approved", { ticketNumber: "CHECK", amount: 1, employeeId: 1 }) : fetch,
     );
-    if (!lookup && !(await client.check())) return { ...next, status: "offline" };
-    if (!demo) await recordAttempt(".getnet-uat", config, sale, !lookup);
-    const result = lookup ? await client.lookup(sale) : await client.send(sale);
-    return { ...next, status: result.status };
+    return (await client.check()) ? "connected" : "offline";
   } catch {
-    return { ...next, status: "unknown" };
+    return "unavailable";
   }
 }

@@ -4,6 +4,8 @@ import Card from "../../../components/taller/Card.astro";
 import PageHeader from "../../../components/taller/PageHeader.astro";
 import TallerLayout from "../../../layouts/TallerLayout.astro";
 import { getSmartPosMode } from "../../../lib/env.ts";
+import { formatReportDateTime } from "../../../lib/report-format.ts";
+import { findTest, recentTests, testScope } from "../../../server/getnet/history.ts";
 import { PLATFORM } from "../../../lib/platform.ts";
 import { isAllowedOrigin } from "../../../server/api/handlers.ts";
 import { loginRedirect, requireAdmin, SESSION_COOKIE } from "../../../server/auth/admin-auth.ts";
@@ -13,7 +15,8 @@ import { formatClp } from "../../../server/email/templates.ts";
 import {
   amountInput,
   checkoutInput,
-  readCheckout,
+  checkTerminal,
+  connectionInput,
   runCheckout,
   signCheckout,
   startCheckout,
@@ -22,7 +25,8 @@ import {
 export const prerender = false;
 const path = "/taller/caja/smartpos";
 const now = new Date();
-const user = await requireAdmin(getDb(), Astro.cookies.get(SESSION_COOKIE)?.value, now);
+const db = getDb();
+const user = await requireAdmin(db, Astro.cookies.get(SESSION_COOKIE)?.value, now);
 const headers = { "cache-control": "no-store" };
 if (!user)
   return new Response(null, {
@@ -34,22 +38,51 @@ if (!can(user.role, "cash.open_close") || !can(user.role, "payments.record"))
 Astro.response.headers.set("cache-control", "no-store");
 const mode = getSmartPosMode(user.branchId);
 const query = z
-  .object({ monto: amountInput.optional(), prueba: z.string().max(512).optional() })
+  .object({
+    monto: amountInput.optional(),
+    prueba: z
+      .string()
+      .regex(/^[a-f0-9]{20}$/)
+      .optional(),
+  })
   .safeParse(Object.fromEntries(Astro.url.searchParams));
+const scope = testScope(user);
 const previous =
-  query.success && query.data.prueba ? readCheckout(query.data.prueba, user, now) : null;
+  scope && query.success && query.data.prueba
+    ? await findTest(db, scope, query.data.prueba, now)
+    : null;
 let error = "";
+let connection = "";
 if (Astro.request.method === "POST") {
   if (!isAllowedOrigin(Astro.request) || mode === "incomplete") return forbiddenResponse();
-  const parsed = checkoutInput.safeParse(Object.fromEntries(await Astro.request.formData()));
-  const result = parsed.success ? await runCheckout(user, parsed.data, now) : null;
-  if (result)
-    return new Response(null, {
-      status: 303,
-      headers: { ...headers, location: `${path}?prueba=${signCheckout(result, user)}` },
-    });
-  Astro.response.status = 422;
-  error = "Revisa el monto o inicia una nueva prueba si la sesión expiró.";
+  const form = Object.fromEntries(await Astro.request.formData());
+  const check = connectionInput.safeParse(form);
+  if (check.success) {
+    const result = await checkTerminal(user, check.data.token, now);
+    if (result === "connected") {
+      connection =
+        mode === "demo"
+          ? "Simulador disponible. No se contactó a Getnet."
+          : "SmartPOS conectado en el ambiente de pruebas de Getnet.";
+    } else if (result === "offline") {
+      error = "El terminal no confirmó conexión. Revisa el equipo y su red.";
+    } else if (result === "unavailable") {
+      error = "No se pudo verificar el terminal. Revisa la conexión y la configuración de Getnet.";
+    } else {
+      Astro.response.status = 422;
+      error = "La prueba expiró. Vuelve a verificar la conexión.";
+    }
+  } else {
+    const parsed = checkoutInput.safeParse(form);
+    const result = parsed.success ? await runCheckout(db, user, parsed.data, now) : null;
+    if (result)
+      return new Response(null, {
+        status: 303,
+        headers: { ...headers, location: `${path}?prueba=${result.ticket}` },
+      });
+    Astro.response.status = 422;
+    error = "Revisa el monto y el historial de pruebas antes de volver a enviar.";
+  }
 } else if (Astro.request.method !== "GET") {
   return new Response(null, { status: 405, headers: { ...headers, Allow: "GET, POST" } });
 } else if (!query.success || (query.data.prueba !== undefined && !previous)) {
@@ -57,6 +90,7 @@ if (Astro.request.method === "POST") {
   error = "La prueba expiró o los datos no son válidos.";
 }
 const state = previous ?? startCheckout(now, query.success ? query.data.monto : undefined);
+const history = scope && state.status === "ready" ? await recentTests(db, scope, now) : [];
 const pending = state.status === "pending" || state.status === "unknown";
 const outcomes = {
   ready: ["En espera", "Elige el monto de prueba.", "en_pausa"],
@@ -75,6 +109,11 @@ const [label, detail, style] = outcomes[state.status];
     </PageHeader>
     <Card title="Cobro de prueba">
       <p>Esta prueba no cobra dinero ni registra ventas o pagos.</p>
+      {mode!=="incomplete"&&state.status==="ready"&&<form method="post" action={state.amount ? `${path}?monto=${state.amount}` : path}>
+        <input type="hidden" name="token" value={signCheckout(state,user)} />
+        <button class="btn ghost" name="action" value="check" type="submit">{mode==="demo"?"Verificar simulador":"Verificar conexión del SmartPOS"}</button>
+      </form>}
+      {connection && <p role="status">{connection}</p>}
       {error && <p id="pos-error" role="alert">{error}</p>}
       {mode==="incomplete"?<p role="alert">Falta completar la configuración del terminal de prueba.</p>:
         <form class="stack" method="post" action={path}>
@@ -102,5 +141,20 @@ const [label, detail, style] = outcomes[state.status];
           </>}
         </form>}
     </Card>
+    {history.length > 0 && <Card title="Mis pruebas recientes" id="smartpos-history">
+      <p>Últimas 10 pruebas de esta sucursal disponibles durante 24 horas. Abre una prueba pendiente para consultar el resultado sin volver a enviarla.</p>
+      <ul class="test-list">
+        {history.map(item=><li>
+          <a href={`${path}?prueba=${item.ticket}`}>
+            <span><strong>{formatClp(item.amount)}</strong> · {outcomes[item.status][0]}</span>
+            <span>{formatReportDateTime(item.createdAt.toISOString())} · Ref. {item.ticket.slice(-6)}</span>
+          </a>
+        </li>)}
+      </ul>
+    </Card>}
   </div>
 </TallerLayout>
+<style is:global>
+  .taller .test-list { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+  .taller .test-list a { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-height: 48px; padding: 8px 0; }
+</style>

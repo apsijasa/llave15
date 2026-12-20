@@ -2,35 +2,18 @@ import { afterEach, expect, it, vi } from "vitest";
 import { getSmartPosMode } from "../../src/lib/env.ts";
 import {
   checkoutInput,
+  checkTerminal,
   readCheckout,
-  runCheckout,
   signCheckout,
   startCheckout,
 } from "../../src/server/getnet/checkout.ts";
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 const user = { id: "staff", branchId: "00000000-0000-4000-8000-000000000001" };
 const now = new Date("2026-12-16T17:00:00Z");
-afterEach(() => vi.unstubAllGlobals());
-it.each(["approved", "declined", "pending", "offline"] as const)(
-  "simula %s sin red",
-  async (scenario) => {
-    const request = vi.fn();
-    vi.stubGlobal("fetch", request);
-    const token = signCheckout(startCheckout(now), user);
-    const result = await runCheckout(user, { token, action: "send", amount: 5200, scenario }, now);
-    expect(result).toMatchObject({ status: scenario, amount: 5200 });
-    if (!result) throw new Error();
-    const signed = signCheckout(result, user);
-    expect(
-      await runCheckout(user, { token: signed, action: "send", amount: 5200 }, now),
-    ).toBeNull();
-    const lookup = await runCheckout(user, { token: signed, action: "lookup" }, now);
-    if (scenario === "pending")
-      expect(lookup).toMatchObject({ status: "approved", amount: 5200, ticket: result.ticket });
-    else expect(lookup).toBeNull();
-    expect(request).not.toHaveBeenCalled();
-  },
-);
 it("firma cada intento para un solo usuario, sucursal y plazo", () => {
   const token = signCheckout(startCheckout(now), user);
   expect(readCheckout(token, { ...user, id: "other" }, now)).toBeNull();
@@ -59,4 +42,32 @@ it("rechaza montos inválidos o campos de pago ajenos", () => {
   expect(
     checkoutInput.safeParse({ action: "send", token: "x", amount: "50", orderId: "123" }).success,
   ).toBe(false);
+});
+
+it("verifica el equipo de pruebas sin llamar a venta ni aceptar referencias vencidas", async () => {
+  vi.stubEnv("GETNET_UAT_WEB_BRANCH_ID", user.branchId);
+  vi.stubEnv("GETNET_UAT_CLIENT_ID", "demo");
+  vi.stubEnv("GETNET_UAT_CLIENT_SECRET", "test-only");
+  vi.stubEnv("GETNET_UAT_TERMINAL", "80005000");
+  vi.stubEnv("GETNET_UAT_BRANCH", "12983");
+  vi.stubEnv("GETNET_UAT_SERIAL", "TEST123");
+  const token = signCheckout(startCheckout(now), user);
+  const values = [
+    { token: "demo" },
+    [{ idTerminal: "80005000", idSucursal: 12983, serialNumber: "TEST123" }],
+    { response: { functionCode: 106, responseCode: 0, connected: true } },
+  ];
+  const request = vi.fn<typeof fetch>(async () =>
+    Response.json({ code: 1, errorCode: 0, status: "OK", data: values.shift() }),
+  );
+  vi.stubGlobal("fetch", request);
+  expect(await checkTerminal(user, token, new Date(now.getTime() + 86400000))).toBeNull();
+  expect(await checkTerminal(user, token, now)).toBe("connected");
+  expect(request.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
+    "/api/postxs/auth",
+    "/api/posdata",
+    "/api/postxs/poll",
+  ]);
+  request.mockRejectedValueOnce(new Error("sin red"));
+  expect(await checkTerminal(user, token, now)).toBe("unavailable");
 });

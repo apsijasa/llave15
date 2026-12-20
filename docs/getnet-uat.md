@@ -5,7 +5,7 @@ Primera etapa para el ambiente de pruebas UAT. El cliente apunta únicamente al 
 ## Verificar sin credenciales
 
 ```sh
-pnpm test tests/unit/getnet-uat.test.ts
+pnpm test getnet --maxWorkers=1
 ```
 
 Las pruebas usan respuestas locales. Cubren conexión, aprobación, rechazo, operación pendiente, datos inconsistentes, concurrencia y pérdida de respuesta.
@@ -43,7 +43,7 @@ El comando reserva cada ticket en .getnet-uat antes del envío. Conservar este d
 
 ## Antes de conectar la caja
 
-Validar los campos reales del simulador, en especial la representación del terminal y del ticket. Registrar en PostgreSQL cada intento por taller, sucursal, terminal y venta antes de enviar. Revalidar permisos y saldo, y aplicar una aprobación una sola vez en la transacción de pago de Llave15. Mantener las pruebas aisladas de la caja real. Completar el proceso de certificación y probar en tablet y SmartPOS antes de habilitar producción.
+Validar los campos reales del simulador, en especial la representación del terminal y del ticket. Antes de procesar pagos reales, vincular cada intento a una orden o venta validada en el servidor. La referencia actual identifica una prueba independiente. Dos pruebas distintas con el mismo importe tienen referencias diferentes. Revalidar permisos y saldo, y aplicar una aprobación una sola vez en la transacción de pago de Llave15. Mantener las pruebas aisladas de la caja real. Completar el proceso de certificación y probar en tablet y SmartPOS antes de habilitar producción.
 
 Referencias de Getnet en el [manual C2C v1.20](https://drive.google.com/file/d/1TSQh2l5jlFOMzKtJdaFxHS84RZpKhPEu/view), secciones 10.2, 10.3, 10.5, 10.6 y 10.18, y la [colección Postman UAT](https://drive.google.com/file/d/1rX0tSYtWyhdm8DSGop-mKYfZnIAof_J3/view).
 
@@ -55,6 +55,16 @@ También se puede abrir la prueba en otra pestaña desde una orden editable con 
 
 ### Activar el ambiente remoto de pruebas
 
-Además de las cinco variables anteriores, configurar GETNET_UAT_WEB_BRANCH_ID con el UUID interno de la sucursal de Llave15 autorizada. Es distinto del número de sucursal de Getnet. Reiniciar el servidor y verificar el rótulo «Ambiente de pruebas de Getnet (UAT)». Las otras sucursales mantienen la simulación local. Si faltan credenciales en la sucursal habilitada, el envío queda bloqueado. Para volver a la simulación, retirar la variable de activación y reiniciar.
+Además de las cinco variables anteriores, configurar GETNET_UAT_WEB_BRANCH_ID con el UUID interno de la sucursal de Llave15 autorizada. Es distinto del número de sucursal de Getnet. Reiniciar el servidor y verificar el rótulo «Ambiente de pruebas de Getnet (UAT)». Las otras sucursales mantienen la simulación local. Si faltan credenciales en la sucursal habilitada, el envío queda bloqueado.
 
-El servidor identifica al vendedor de prueba con el código 1. Las referencias firmadas duran 24 horas y se validan por usuario, sucursal, modo y terminal. Conservar la página del resultado pendiente. La consulta requiere el mismo directorio .getnet-uat. Usar una sola instancia de pruebas con almacenamiento persistente. No habilitar esta herramienta para procesar cobros de producción.
+El servidor identifica al vendedor de prueba con el código 1. Para volver a la simulación local, retirar la variable de activación y reiniciar. Mantener esta herramienta fuera del procesamiento de cobros de producción.
+
+## Comprobar el equipo y recuperar una prueba
+
+Aplicar la migración 0055 en la base de desarrollo con `pnpm db:migrate` y verificar el esquema con `pnpm db:check` antes de abrir la pantalla. La caja usa PostgreSQL para la simulación y UAT. El directorio local de intentos solo se usa en el comando de consola.
+
+1. Abrir **Caja → Probar SmartPOS**. El botón **Verificar simulador** comprueba el flujo local sin acceder a Getnet. En UAT aparece **Verificar conexión del SmartPOS** y se comprueban autenticación, equipo asociado y conectividad, sin emitir una venta.
+2. Para probar el historial, simular una respuesta pendiente, cerrar la pantalla y volver a abrirla con el mismo usuario y sucursal. En **Mis pruebas recientes** abrir la referencia y pulsar **Consultar resultado**. El historial muestra hasta diez pruebas, con acceso limitado al usuario, sucursal, ambiente y terminal originales. El plazo de acceso es de 24 horas desde la apertura del formulario. El vencimiento no borra el registro.
+3. Si se interrumpe un envío, consultar el estado del mismo intento. Si continúa sin confirmar, revisar con Getnet antes de iniciar una prueba nueva. Un cambio de terminal o de cuenta UAT oculta las referencias anteriores.
+
+Cada prueba reserva su referencia antes del envío. Repetir la misma solicitud recupera el estado existente. El historial guarda monto, estado, referencia, fechas, identificadores internos y una huella del equipo. No almacena datos de tarjeta, ni contraseñas, ni respuestas completas del proveedor. Los ensayos no generan abonos, ventas ni movimientos de stock o caja.

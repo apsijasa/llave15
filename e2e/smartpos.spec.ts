@@ -5,11 +5,18 @@ test("Caja simula una venta pendiente y consulta la misma referencia", async ({ 
   await login(page, "owner", "/taller/caja");
   await page.getByRole("link", { name: "Probar SmartPOS" }).tap();
   await expect(page.getByText(/Simulación local/)).toBeVisible();
+  await page.getByRole("button", { name: "Verificar simulador" }).tap();
+  await expect(page.getByRole("status")).toContainText("Simulador disponible");
+  await expect(page.getByRole("heading", { name: "Mis pruebas recientes" })).toHaveCount(0);
   await page.getByLabel("Monto de prueba (CLP)").fill("5200");
   await page.getByLabel("Respuesta simulada").selectOption("pending");
   await page.getByRole("button", { name: "Simular cobro" }).tap();
   await expect(page.getByRole("status")).toContainText("Respuesta pendiente");
   const reference = await page.getByText(/^[a-f0-9]{20}$/).innerText();
+  await page.goto("/taller/caja/smartpos");
+  const history = page.getByRole("region", { name: "Mis pruebas recientes" });
+  await history.getByRole("link", { name: new RegExp(reference.slice(-6)) }).tap();
+  await expect(page.getByText(reference)).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Consultar resultado" }).tap();
   await expect(page.getByRole("status")).toContainText("Prueba aprobada");
@@ -24,6 +31,8 @@ test("El saldo de la orden se conserva tras una prueba", async ({ page }) => {
   const opening = page.waitForEvent("popup");
   await page.getByRole("link", { name: /Probar SmartPOS/ }).tap();
   const popup = await opening;
+  await popup.getByRole("button", { name: "Verificar simulador" }).tap();
+  await expect(popup.getByRole("status")).toContainText("Simulador disponible");
   await expect(popup.getByLabel("Monto de prueba (CLP)")).toHaveValue("25000");
   await popup.getByRole("button", { name: "Simular cobro" }).tap();
   await expect(popup.getByRole("status")).toContainText("Prueba aprobada");
@@ -51,4 +60,11 @@ test("La vista previa de Getnet usa el total con IVA sin registrar la venta", as
   const link = page.getByRole("link", { name: /Probar SmartPOS/ });
   await expect(link).toHaveAttribute("href", "/taller/caja/smartpos?monto=4760");
   await expect(product).toContainText("stock 2");
+});
+
+test("SmartPOS impide al mecánico acceder al historial de caja", async ({ page }) => {
+  await login(page, "mechanic", "/taller");
+  const response = await page.goto("/taller/caja/smartpos");
+  expect(response?.status()).toBe(403);
+  await expect(page.getByRole("button", { name: "Simular cobro" })).toHaveCount(0);
 });

@@ -5,6 +5,7 @@ import { getDbEnv } from "../src/lib/env.ts";
 import { agentTables } from "../src/server/db/schema-agent.ts";
 import { branchProfileTables } from "../src/server/db/schema-branch-profiles.ts";
 import { cashTables } from "../src/server/db/schema-cash.ts";
+import { getnetTables } from "../src/server/db/schema-getnet.ts";
 import { goalTables } from "../src/server/db/schema-goals.ts";
 import { costingTables } from "../src/server/db/schema-costing.ts";
 import { inventoryTables } from "../src/server/db/schema-inventory.ts";
@@ -89,6 +90,7 @@ try {
     ...platformTables,
     ...purchaseImportTables,
     ...costingTables,
+    ...getnetTables,
     ...goalTables,
     ...agentTables,
     ...branchProfileTables,
