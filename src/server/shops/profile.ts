@@ -118,9 +118,7 @@ export async function profileForBranch(db: AppDb, branchId: string): Promise<Sho
     .leftJoin(branchProfiles, eq(branchProfiles.branchId, branches.id))
     .where(eq(branches.id, branchId))
     .limit(1);
-  return row
-    ? profileFromShop(row.shop, row.profile ?? branchProfileFromShop(row.shop))
-    : null;
+  return row ? profileFromShop(row.shop, row.profile ?? branchProfileFromShop(row.shop)) : null;
 }
 
 const slugSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);

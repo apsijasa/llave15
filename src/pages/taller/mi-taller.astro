@@ -10,10 +10,7 @@ import { isAllowedOrigin } from "../../server/api/handlers.ts";
 import { loginRedirect, requireAdmin, SESSION_COOKIE } from "../../server/auth/admin-auth.ts";
 import { can, forbiddenResponse } from "../../server/auth/permissions.ts";
 import { getDb } from "../../server/db/client.ts";
-import {
-  branchProfileFromForm,
-  shopIdentityFromForm,
-} from "../../server/shops/create-shop.ts";
+import { branchProfileFromForm, shopIdentityFromForm } from "../../server/shops/create-shop.ts";
 import type { FieldErrors } from "../../server/shops/create-shop.ts";
 import {
   myShop,
@@ -151,8 +148,7 @@ const branchValue = (name: string) =>
 const identityValue = (name: string) =>
   identityPosted ? (identityPosted[name] ?? "") : (storedIdentity[name] ?? "");
 const errorId = (name: string) => (fields[name] ? `${name}-error` : undefined);
-const identityErrorId = (name: string) =>
-  identityFields[name] ? `${name}-error` : undefined;
+const identityErrorId = (name: string) => (identityFields[name] ? `${name}-error` : undefined);
 const IDENTITY = [
   ["name", "Nombre del taller", "text"],
   ["legalName", "Razón social (opcional)", "text"],
@@ -184,11 +180,11 @@ const notice =
     ? "Meta guardada."
     : done === "identidad"
       ? "Identidad compartida guardada."
-    : done === "guardar"
-      ? `Configuración de ${shop.branchName} guardada.`
-      : done === "logo"
-        ? "Logo actualizado."
-        : null;
+      : done === "guardar"
+        ? `Configuración de ${shop.branchName} guardada.`
+        : done === "logo"
+          ? "Logo actualizado."
+          : null;
 ---
 
 <TallerLayout title={`Mi taller — ${PLATFORM.name}`} description="Datos, horarios y retiro del taller." path={PATH} user={user}>

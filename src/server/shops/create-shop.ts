@@ -53,8 +53,7 @@ const branchProfileFields = {
   receptionHours: weekHoursSchema,
   pickupHours: weekHoursSchema,
   dailyCapacity: int(1, 20),
-  blockMinutes: z
-    .coerce
+  blockMinutes: z.coerce
     .number()
     .refine((value) => (BLOCK_MINUTES as readonly number[]).includes(value), "Elige un bloque."),
   minNoticeMinutes: int(0, 10080),
@@ -276,7 +275,7 @@ export async function createShop(
       const [shop] = await tx
         .insert(shops)
         .values({ ...settings, slug, codePrefix, status: "activo", createdAt: now, updatedAt: now })
-      .returning();
+        .returning();
       if (!shop) throw new Error("No se pudo crear el taller.");
       const [branch] = await tx
         .insert(branches)

@@ -9,10 +9,7 @@ import type { AppDb } from "../../src/server/db/client.ts";
 import { branchProfiles } from "../../src/server/db/schema-branch-profiles.ts";
 import { shops } from "../../src/server/db/schema-shops.ts";
 import { branches, users } from "../../src/server/db/schema.ts";
-import {
-  branchProfileFromForm,
-  shopIdentityFromForm,
-} from "../../src/server/shops/create-shop.ts";
+import { branchProfileFromForm, shopIdentityFromForm } from "../../src/server/shops/create-shop.ts";
 import {
   myShop,
   updateMyShop,
@@ -147,9 +144,7 @@ describe("updateMyShop", () => {
     const result = await updateMyShop(
       db,
       seeded.demo.owner,
-      branchProfileFromForm(
-        form({ "recepcion-1-open": "14:00", "recepcion-1-close": "10:00" }),
-      ),
+      branchProfileFromForm(form({ "recepcion-1-open": "14:00", "recepcion-1-close": "10:00" })),
       NOW,
     );
     expect(result).toMatchObject({ ok: false, code: "validation_error" });
@@ -222,9 +217,9 @@ describe("updateMyShop", () => {
     );
     expect((await profileForBranch(db, seeded.demo.branch.id))?.name).toBe("Identidad compartida");
     expect((await profileForBranch(db, secondBranch.id))?.name).toBe("Identidad compartida");
-    expect(await db.select().from(branches).where(eq(branches.id, seeded.demo.branch.id))).toMatchObject([
-      { cashControlEnabled: true, newOrderPricingMode: "final" },
-    ]);
+    expect(
+      await db.select().from(branches).where(eq(branches.id, seeded.demo.branch.id)),
+    ).toMatchObject([{ cashControlEnabled: true, newOrderPricingMode: "final" }]);
   });
 });
 
