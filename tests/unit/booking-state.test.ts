@@ -95,6 +95,25 @@ describe("bookingReducer", () => {
     expect(errors.consentimiento).toBe("Acepta el aviso de privacidad para confirmar.");
   });
 
+  it("no exige comuna ni dirección al dejar la bici en el taller", () => {
+    const state: State = {
+      ...initialState,
+      selectedDate: "2026-09-16",
+      selectedStart: "16:00",
+      form: {
+        ...initialState.form,
+        nombre: "Javiera Rojas",
+        telefono: "1234 5678",
+        correo: "javiera@ejemplo.cl",
+        bicicleta: "Ruta Specialized",
+        descripcion: "Ajustar los frenos",
+        consentimiento: true,
+      },
+    };
+    expect(validateForm(state, shop)).not.toHaveProperty("comuna");
+    expect(validateForm(state, shop)).not.toHaveProperty("direccion");
+  });
+
   it("mantiene WhatsApp desmarcado por defecto y no lo exige para reservar", () => {
     const state: State = {
       ...initialState,

@@ -48,7 +48,7 @@ async function loadAvailability(
   dispatch({ type: "loadStart" });
   try {
     const response = await fetch(
-      `/api/disponibilidad?desde=${todayInSantiago()}&dias=${shop.horizonDays}&modo=${mode}&taller=${encodeURIComponent(shop.slug)}${shop.branchId ? `&sucursal=${shop.branchId}` : ""}`,
+      `/api/disponibilidad?desde=${todayInSantiago()}&dias=${shop.horizonDays + 1}&modo=${mode}&taller=${encodeURIComponent(shop.slug)}${shop.branchId ? `&sucursal=${shop.branchId}` : ""}`,
     );
     if (!response.ok) {
       throw new Error(String(response.status));
@@ -79,7 +79,7 @@ function revealFirstError(errors: FormErrors, form: HTMLFormElement | null): voi
   scrollTo?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
 }
 
-function requestBody(state: State, turnstileToken: string, shop: IslandShop): string {
+export function requestBody(state: State, turnstileToken: string, shop: IslandShop): string {
   return JSON.stringify({
     taller: shop.slug,
     ...(shop.branchId ? { sucursal: shop.branchId } : {}),
@@ -91,7 +91,7 @@ function requestBody(state: State, turnstileToken: string, shop: IslandShop): st
     correo: state.form.correo.trim(),
     bicicleta: state.form.bicicleta.trim(),
     descripcion: state.form.descripcion.trim(),
-    ...(state.mode === "retiro"
+    ...(state.mode === "retiro" && shop.pickupEnabled
       ? { comuna: state.form.comuna, direccion: state.form.direccion.trim() }
       : {}),
     consentimiento: state.form.consentimiento,
@@ -159,6 +159,7 @@ type StageProps = {
 
 function BookingStage({ state, dispatch, shop, today, chosen, turnstileRef }: StageProps) {
   const days = state.availability.status === "ready" ? state.availability.days : [];
+  const capacity = state.availability.status === "ready" ? state.availability.capacity : 0;
   const day = days.find((item) => item.date === state.selectedDate);
   const isPickup = state.mode === "retiro";
   return (
@@ -176,6 +177,7 @@ function BookingStage({ state, dispatch, shop, today, chosen, turnstileRef }: St
         day={day}
         chosen={chosen}
         isPickup={isPickup}
+        capacity={capacity}
         error={state.errors.bloque}
         onPick={(start) => dispatch({ type: "selectStart", start })}
       />

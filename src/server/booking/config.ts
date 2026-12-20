@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { BranchProfileData } from "../shops/branch-profile.ts";
 import type { WeekHours, shops } from "../db/schema-shops.ts";
 
 const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Ingresa una hora en HH:MM.");
@@ -36,6 +37,13 @@ export type BookingConfig = {
 export function bookingConfigFromShop(
   row: Pick<typeof shops.$inferSelect, keyof BookingConfig>,
 ): BookingConfig {
+  return bookingConfigFromBranch(row, row.codePrefix);
+}
+
+export function bookingConfigFromBranch(
+  row: Pick<BranchProfileData, keyof Omit<BookingConfig, "codePrefix">>,
+  codePrefix: string,
+): BookingConfig {
   return {
     blockMinutes: row.blockMinutes,
     dailyCapacity: row.dailyCapacity,
@@ -46,6 +54,6 @@ export function bookingConfigFromShop(
     pickupComunas: [...row.pickupComunas],
     receptionHours: weekHoursSchema.parse(row.receptionHours),
     pickupHours: weekHoursSchema.parse(row.pickupHours),
-    codePrefix: row.codePrefix,
+    codePrefix,
   };
 }

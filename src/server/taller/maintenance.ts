@@ -1,5 +1,5 @@
 import { TIMEZONE, localToday } from "../../lib/time.ts";
-import { and, asc, eq, inArray, isNull, lt, notInArray } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, notInArray } from "drizzle-orm";
 import { DateTime } from "luxon";
 import { getEmailEnv } from "../../lib/env.ts";
 import { log } from "../../lib/log.ts";
@@ -12,7 +12,7 @@ import { senderFor } from "../email/brand.ts";
 import { escapeHtml } from "../email/templates.ts";
 import { createTransport } from "../email/transport.ts";
 import type { EmailTransport } from "../email/transport.ts";
-import { profileFromShop } from "../shops/profile.ts";
+import { profileForBranch } from "../shops/profile.ts";
 import type { ShopProfile } from "../shops/profile.ts";
 import type { ObjectStorage } from "../storage/storage.ts";
 import { lowStockProducts } from "./low-stock.ts";
@@ -74,7 +74,12 @@ export class OverdueDigestError extends Error {
 
 type OverdueOrder = Awaited<ReturnType<typeof overdueOrderRows>>[number];
 type LowStockProduct = Awaited<ReturnType<typeof lowStockProducts>>[number];
-type ShopDigest = { profile: ShopProfile; orders: OverdueOrder[]; products: LowStockProduct[] };
+type ShopDigest = {
+  branchId: string;
+  profile: ShopProfile;
+  orders: OverdueOrder[];
+  products: LowStockProduct[];
+};
 
 /** Sucursales de talleres `activo`: un taller suspendido no recibe el resumen (BG-36). */
 async function activeBranchIds(db: AppDb): Promise<Set<string>> {
@@ -88,20 +93,21 @@ async function activeBranchIds(db: AppDb): Promise<Set<string>> {
 
 async function shopDigests(db: AppDb, orders: OverdueOrder[], products: LowStockProduct[]) {
   const branchIds = [...new Set([...orders, ...products].map((row) => row.branchId))];
-  const rows = await db
-    .select({ branchId: branches.id, shop: shops })
-    .from(branches)
-    .innerJoin(shops, eq(shops.id, branches.shopId))
-    .where(inArray(branches.id, branchIds));
-  const profiles = new Map(rows.map((row) => [row.branchId, profileFromShop(row.shop)]));
+  const profiles = new Map<string, ShopProfile>();
+  await Promise.all(
+    branchIds.map(async (branchId) => {
+      const profile = await profileForBranch(db, branchId);
+      if (profile) profiles.set(branchId, profile);
+    }),
+  );
   const groups = new Map<string, ShopDigest>();
   const groupForBranch = (branchId: string) => {
     const profile = profiles.get(branchId);
     if (!profile) throw new Error("No se encontró el perfil del taller del resumen.");
-    let group = groups.get(profile.shopId);
+    let group = groups.get(branchId);
     if (!group) {
-      group = { profile, orders: [], products: [] };
-      groups.set(profile.shopId, group);
+      group = { branchId, profile, orders: [], products: [] };
+      groups.set(branchId, group);
     }
     return group;
   };

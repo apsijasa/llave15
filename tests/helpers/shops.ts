@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { VECTOR_BIKES_PROFILE } from "../../scripts/vector-bikes-profile.ts";
 import { PLATFORM } from "../../src/lib/platform.ts";
 import { bookingConfigFromShop } from "../../src/server/booking/config.ts";
@@ -5,8 +6,10 @@ import type { BookingConfig } from "../../src/server/booking/config.ts";
 import type { GarageBrand } from "../../src/server/email/garage/templates.ts";
 import type { EmailBrand } from "../../src/server/email/brand.ts";
 import type { AppDb } from "../../src/server/db/client.ts";
-import { shops } from "../../src/server/db/schema-shops.ts";
+import { branchProfiles } from "../../src/server/db/schema-branch-profiles.ts";
+import { shops as shopsTable } from "../../src/server/db/schema-shops.ts";
 import { branches } from "../../src/server/db/schema.ts";
+import { branchProfileFromShop } from "../../src/server/shops/branch-profile.ts";
 
 export { VECTOR_BIKES_PROFILE } from "../../scripts/vector-bikes-profile.ts";
 
@@ -51,14 +54,14 @@ export const DEMO_SHOP_PROFILE = {
   status: "activo",
 } as const;
 
-type ShopSeed = Omit<typeof shops.$inferInsert, "certifications" | "pickupComunas"> & {
+type ShopSeed = Omit<typeof shopsTable.$inferInsert, "certifications" | "pickupComunas"> & {
   certifications: readonly string[];
   pickupComunas: readonly string[];
 };
 
 export async function seedShop(db: AppDb, profile: ShopSeed) {
   const [shop] = await db
-    .insert(shops)
+    .insert(shopsTable)
     .values({
       ...profile,
       certifications: [...profile.certifications],
@@ -70,8 +73,14 @@ export async function seedShop(db: AppDb, profile: ShopSeed) {
 }
 
 export async function insertBranchForShop(db: AppDb, shopId: string, name: string) {
+  const [shop] = await db.select().from(shopsTable).where(eq(shopsTable.id, shopId)).limit(1);
+  if (!shop) throw new Error("No se encontró el taller de prueba");
   const [branch] = await db.insert(branches).values({ shopId, name }).returning();
   if (!branch) throw new Error("No se pudo sembrar la sucursal de prueba");
+  await db.insert(branchProfiles).values({
+    branchId: branch.id,
+    ...branchProfileFromShop(shop),
+  });
   return branch;
 }
 

@@ -47,7 +47,6 @@ function Field({
   error,
   help,
   alert,
-  hidden,
   full,
   children,
 }: {
@@ -56,13 +55,12 @@ function Field({
   error?: string;
   help?: string;
   alert?: boolean;
-  hidden?: boolean;
   full?: boolean;
   children: preact.ComponentChildren;
 }) {
   const classes = ["field", full ? "full" : "", error ? "bad" : ""].filter(Boolean).join(" ");
   return (
-    <div class={classes} hidden={hidden}>
+    <div class={classes}>
       <label for={id}>{label}</label>
       {children}
       {help && !error && (
@@ -161,10 +159,11 @@ function bikeFields(props: FieldsProps) {
 }
 
 function pickupFields(props: FieldsProps, shop: IslandShop) {
-  const { errors, isPickup, onField } = props;
+  if (!shop.pickupEnabled || !props.isPickup) return null;
+  const { errors, onField } = props;
   return (
     <>
-      <Field id="f-comuna" label="Comuna" hidden={!isPickup} error={errors.comuna}>
+      <Field id="f-comuna" label="Comuna" error={errors.comuna}>
         <select
           {...bind(props, "comuna")}
           onChange={(event) => onField("comuna", (event.currentTarget as HTMLSelectElement).value)}
@@ -175,7 +174,7 @@ function pickupFields(props: FieldsProps, shop: IslandShop) {
           ))}
         </select>
       </Field>
-      <Field id="f-dir" label="Dirección de retiro" hidden={!isPickup} error={errors.direccion}>
+      <Field id="f-dir" label="Dirección de retiro" error={errors.direccion}>
         <input
           {...bind(props, "direccion")}
           autocomplete="street-address"

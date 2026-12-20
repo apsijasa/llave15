@@ -1,9 +1,11 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { BookingConfig } from "../booking/config.ts";
-import { bookingConfigFromShop } from "../booking/config.ts";
+import { bookingConfigFromBranch } from "../booking/config.ts";
 import type { AppDb } from "../db/client.ts";
+import { branchProfiles } from "../db/schema-branch-profiles.ts";
 import { shops } from "../db/schema-shops.ts";
 import { branches } from "../db/schema.ts";
+import { branchProfileFromShop } from "./branch-profile.ts";
 import { slugSchema } from "./slugs.ts";
 
 export type BookingScope = {
@@ -29,9 +31,10 @@ export class ShopScopeError extends Error {
 
 export async function scopeForBranch(db: AppDb, branchId: string): Promise<BookingScope | null> {
   const [row] = await db
-    .select({ shop: shops, branchId: branches.id })
+    .select({ shop: shops, branchId: branches.id, profile: branchProfiles })
     .from(branches)
     .innerJoin(shops, eq(branches.shopId, shops.id))
+    .leftJoin(branchProfiles, eq(branchProfiles.branchId, branches.id))
     .where(eq(branches.id, branchId))
     .limit(1);
   if (!row) return null;
@@ -39,7 +42,10 @@ export async function scopeForBranch(db: AppDb, branchId: string): Promise<Booki
     shopId: row.shop.id,
     slug: row.shop.slug,
     branchId: row.branchId,
-    config: bookingConfigFromShop(row.shop),
+    config: bookingConfigFromBranch(
+      row.profile ?? branchProfileFromShop(row.shop),
+      row.shop.codePrefix,
+    ),
   };
 }
 
@@ -55,9 +61,10 @@ export async function scopeBySlug(
   const parsed = slugSchema.safeParse(slug);
   if (!parsed.success) return null;
   const rows = await db
-    .select({ shop: shops, branchId: branches.id })
+    .select({ shop: shops, branchId: branches.id, profile: branchProfiles })
     .from(shops)
     .innerJoin(branches, eq(branches.shopId, shops.id))
+    .leftJoin(branchProfiles, eq(branchProfiles.branchId, branches.id))
     .where(
       and(
         eq(shops.slug, parsed.data),
@@ -73,7 +80,10 @@ export async function scopeBySlug(
     shopId: row.shop.id,
     slug: row.shop.slug,
     branchId: row.branchId,
-    config: bookingConfigFromShop(row.shop),
+    config: bookingConfigFromBranch(
+      row.profile ?? branchProfileFromShop(row.shop),
+      row.shop.codePrefix,
+    ),
   };
 }
 
@@ -90,27 +100,28 @@ export async function singleShopScope(db: AppDb): Promise<BookingScope> {
   if (shopBranches.length > 1) throw new ShopScopeError("ambiguous");
   const branch = shopBranches[0];
   if (!branch) throw new ShopScopeError("missing");
-  return {
-    shopId: shop.id,
-    slug: shop.slug,
-    branchId: branch.id,
-    config: bookingConfigFromShop(shop),
-  };
+  const scope = await scopeForBranch(db, branch.id);
+  if (!scope) throw new ShopScopeError("missing");
+  return scope;
 }
 
 /** Un alcance por cada taller `activo` con su sucursal, en orden de `slug` (BG-36). */
 export async function activeShopScopes(db: AppDb): Promise<BookingScope[]> {
   const rows = await db
-    .select({ shop: shops, branchId: branches.id })
+    .select({ shop: shops, branchId: branches.id, profile: branchProfiles })
     .from(shops)
     .innerJoin(branches, eq(branches.shopId, shops.id))
+    .leftJoin(branchProfiles, eq(branchProfiles.branchId, branches.id))
     .where(eq(shops.status, "activo"))
     .orderBy(asc(shops.slug), asc(branches.id));
   return rows.map((row) => ({
     shopId: row.shop.id,
     slug: row.shop.slug,
     branchId: row.branchId,
-    config: bookingConfigFromShop(row.shop),
+    config: bookingConfigFromBranch(
+      row.profile ?? branchProfileFromShop(row.shop),
+      row.shop.codePrefix,
+    ),
   }));
 }
 
@@ -121,7 +132,16 @@ export async function activeShopScopes(db: AppDb): Promise<BookingScope[]> {
 export async function taskScopes(db: AppDb): Promise<(BookingScope | undefined)[]> {
   const rows = await db.select({ status: shops.status }).from(shops).limit(2);
   const [only] = rows;
-  if (rows.length === 1 && only) return only.status === "activo" ? [undefined] : [];
+  if (rows.length === 1 && only) {
+    if (only.status !== "activo") return [];
+    const branchRows = await db
+      .select({ id: branches.id })
+      .from(branches)
+      .innerJoin(shops, eq(branches.shopId, shops.id))
+      .where(eq(shops.status, "activo"))
+      .limit(2);
+    return branchRows.length === 1 ? [undefined] : activeShopScopes(db);
+  }
   return activeShopScopes(db);
 }
 

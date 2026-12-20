@@ -1,16 +1,26 @@
 ---
 import PublicLayout from "../../layouts/PublicLayout.astro";
 import { getDb } from "../../server/db/client.ts";
-import { profileBySlug } from "../../server/shops/profile.ts";
+import { profileForBranch, shopIdentityBySlug } from "../../server/shops/profile.ts";
+import { branchesOfShopBySlug } from "../../server/shops/scope.ts";
 import { scopeBySlug } from "../../server/shops/scope.ts";
 
 export const prerender = false;
 
 const db = getDb();
 const slug = Astro.params.slug ?? "";
-const scope = await scopeBySlug(db, slug);
+const branchList = await branchesOfShopBySlug(db, slug);
+const wanted = Astro.url.searchParams.get("sucursal");
+const chosenBranch =
+  branchList.length === 1
+    ? branchList[0]
+    : branchList.find((branch) => branch.id === wanted);
+const needsChoice = branchList.length > 1 && !chosenBranch;
+const scope = await scopeBySlug(db, slug, chosenBranch?.id);
 if (!scope) return new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
-const profile = await profileBySlug(db, slug);
+const profile = chosenBranch
+  ? await profileForBranch(db, chosenBranch.id)
+  : await shopIdentityBySlug(db, slug);
 if (!profile) return new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
 ---
 
@@ -27,11 +37,27 @@ if (!profile) return new Response(null, { status: 404, headers: { "cache-control
           <h1>Aviso de privacidad</h1>
         </div>
 
+        {needsChoice && (
+          <section aria-labelledby="branch-choice-title">
+            <h2 id="branch-choice-title">Elige una sucursal</h2>
+            <p>Los datos de contacto y la dirección dependen de la sucursal que elijas.</p>
+            <ul>
+              {branchList.map((branch) => (
+                <li><a href={`/${scope.slug}/privacidad?sucursal=${branch.id}`}>{branch.name}</a></li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <h2>Responsable</h2>
-        <p>
-          {profile.name}, {profile.addressShort}. Contacto:
-          <a href={`mailto:${profile.email}`}>{profile.email}</a>.
-        </p>
+        {profile.addressShort && profile.email ? (
+          <p>
+            {profile.name}, {profile.addressShort}. Contacto:
+            <a href={`mailto:${profile.email}`}>{profile.email}</a>.
+          </p>
+        ) : (
+          <p>La dirección y el contacto se muestran al seleccionar una sucursal.</p>
+        )}
 
         <h2>Qué datos usamos</h2>
         <p>
@@ -73,10 +99,14 @@ if (!profile) return new Response(null, { status: 404, headers: { "cache-control
         </p>
 
         <h2>Tus derechos</h2>
-        <p>
-          Puedes pedir acceso, rectificación, supresión, oposición y portabilidad escribiendo a
-          <a href={`mailto:${profile.email}`}>{profile.email}</a>.
-        </p>
+          <p>
+            Puedes pedir acceso, rectificación, supresión, oposición y portabilidad escribiendo
+            {profile.email ? (
+              <> a <a href={`mailto:${profile.email}`}>{profile.email}</a>.</>
+            ) : (
+              " al contacto de la sucursal elegida."
+            )}
+          </p>
 
         <p class="privacy-updated">Última actualización: 15 de septiembre de 2026.</p>
       </article>

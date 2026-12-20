@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "../../src/server/auth/admin-auth.ts";
 import type { AppDb } from "../../src/server/db/client.ts";
+import { branchProfiles } from "../../src/server/db/schema-branch-profiles.ts";
 import { shops } from "../../src/server/db/schema-shops.ts";
 import { servicePrices, services } from "../../src/server/db/schema-taller.ts";
 import { branches, users } from "../../src/server/db/schema.ts";
@@ -124,6 +125,17 @@ describe("createShop", () => {
     });
     const [branch] = await db.select().from(branches).where(eq(branches.shopId, result.shopId));
     expect(branch?.name).toBe("Macul");
+    const [profile] = await db
+      .select()
+      .from(branchProfiles)
+      .where(eq(branchProfiles.branchId, branch?.id ?? ""));
+    expect(profile).toMatchObject({
+      streetAddress: "Avenida Grecia 100",
+      locality: "Macul",
+      pickupEnabled: true,
+      pickupFeeClp: 8000,
+      pickupComunas: ["Macul", "Peñalolén"],
+    });
     const [owner] = await db.select().from(users).where(eq(users.email, "duena@tallernuevo.cl"));
     expect(owner).toMatchObject({ role: "owner", branchId: branch?.id, isPlatformAdmin: false });
     expect(owner?.passwordHash.startsWith("scrypt$")).toBe(true);
