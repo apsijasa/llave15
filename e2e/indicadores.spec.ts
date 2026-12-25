@@ -4,6 +4,7 @@ import { login } from "./fixtures.ts";
 test("el dueño abre Indicadores desde el menú y cambia al mes anterior", async ({ page }) => {
   await login(page, "owner");
   await page.getByRole("button", { name: "Menú", exact: true }).tap();
+  await page.getByRole("navigation", { name: "Taller", exact: true }).getByText("Gestión").tap();
   await page.getByRole("link", { name: "Indicadores", exact: true }).tap();
   await expect(
     page.getByRole("heading", { level: 1, name: "Indicadores", exact: true }),

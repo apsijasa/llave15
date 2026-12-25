@@ -6,6 +6,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 
 test("El dueño enlaza y quita un teléfono desde el menú Asistente", async ({ page }) => {
   await login(page, "owner");
+  await page.getByRole("navigation", { name: "Taller", exact: true }).getByText("Gestión").tap();
   await page.getByRole("link", { name: "Asistente de WhatsApp" }).tap();
   await expect(page).toHaveURL(/\/taller\/asistente$/);
   await expect(

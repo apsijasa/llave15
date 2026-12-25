@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AppDb } from "../../src/server/db/client.ts";
+import { branches } from "../../src/server/db/schema.ts";
 import { services } from "../../src/server/db/schema-taller.ts";
 import { eq } from "drizzle-orm";
 import { createBranch, myBranches } from "../../src/server/shops/create-branch.ts";
@@ -17,6 +18,8 @@ describe("alta de sucursal", () => {
     db = test.db;
     close = test.close;
     shops = await seedTwoShops(db);
+    // La siembra usa el reloj real; `now` es fijo. Sin esto, desde esa fecha se invierte el orden.
+    await db.update(branches).set({ createdAt: new Date("2026-01-01T12:00:00Z") });
   });
   afterEach(async () => {
     await close();
