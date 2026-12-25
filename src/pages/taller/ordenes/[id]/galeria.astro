@@ -13,7 +13,7 @@ import { getDb } from "../../../../server/db/client.ts";
 import { formatOrderNumber } from "../../../../server/taller/orders.ts";
 import { listOrderPhotos, stageAcceptsStatus } from "../../../../server/taller/photos.ts";
 import { statusLabel } from "../../../../server/taller/rules.ts";
-import { canAccessOrder, orderDetail } from "../../../../server/taller/status.ts";
+import { canAccessOrder, orderSummary } from "../../../../server/taller/status.ts";
 
 export const prerender = false;
 const db = getDb();
@@ -34,7 +34,7 @@ if (!id.success)
     status: 404,
     headers: { "cache-control": "no-store" },
   });
-const detail = await orderDetail(db, user, id.data);
+const detail = await orderSummary(db, user, id.data);
 if (!detail.ok) {
   if (detail.code === "forbidden") return forbiddenResponse();
   return new Response("Orden no encontrada.", {

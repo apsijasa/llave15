@@ -50,6 +50,7 @@
     "ics": "3.12.0",
     "luxon": "3.7.2",
     "postgres": "3.4.9",
+    "postgres-array": "3.0.4",
     "preact": "10.29.8",
     "qrcode": "1.5.4",
     "resend": "6.28.1",

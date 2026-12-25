@@ -10,7 +10,7 @@ import { can, forbiddenResponse } from "../../../server/auth/permissions.ts";
 import { getDb } from "../../../server/db/client.ts";
 import { formatClp } from "../../../server/email/templates.ts";
 import { findCustomerByPhone } from "../../../server/taller/customers.ts";
-import { listProducts } from "../../../server/taller/products.ts";
+import { saleOptions } from "../../../server/taller/sale-options.ts";
 import {
   FORM_PAYMENT_METHODS,
   FORM_PAYMENT_METHOD_LABELS,
@@ -133,9 +133,10 @@ if (Astro.request.method === "POST") {
     }
   }
 }
-const products = (await listProducts(db, user, { forSale: true })).filter(
-  (product) => product.isActive && product.forSale && product.stockQty > 0,
-);
+const products = (await saleOptions(db, user)).map((product) => ({
+  id: product.id,
+  label: `${product.sku} · ${product.name} · stock ${product.stockQty} · ${formatClp(product.priceClp)}`,
+}));
 const textFields = [
   {
     key: "phone",
@@ -183,7 +184,7 @@ const sections = [
                 <label for={`product${row}`}>Producto {row}</label>
                 <select id={`product${row}`} name={`product${row}`} aria-invalid={Boolean(fieldErrors[`product${row}`] || fieldErrors.items)} aria-describedby={fieldErrors[`product${row}`] ? `product${row}-error` : fieldErrors.items ? "items-error" : undefined}>
                   <option value="">—</option>
-                  {products.map((product) => <option value={product.id} selected={values[`product${row}`] === product.id}>{`${product.sku} · ${product.name} · stock ${product.stockQty} · ${formatClp(product.priceClp)}`}</option>)}
+                  {products.map((product) => <option value={product.id} selected={values[`product${row}`] === product.id}>{product.label}</option>)}
                 </select>
                 {fieldErrors[`product${row}`] && <p id={`product${row}-error`}>{fieldErrors[`product${row}`]}</p>}
               </div>

@@ -29,7 +29,7 @@ import {
   loadReportPhotos,
   reportFormSchema,
 } from "../../../../server/taller/reports.ts";
-import { orderDetail } from "../../../../server/taller/status.ts";
+import { orderSummary } from "../../../../server/taller/status.ts";
 import { statusLabel } from "../../../../server/taller/rules.ts";
 
 export const prerender = false;
@@ -58,7 +58,7 @@ if (Astro.request.method === "POST" && !isAllowedOrigin(Astro.request)) return f
 for (const [name, value] of Object.entries(headers)) Astro.response.headers.set(name, value);
 const id = z.uuid().safeParse(Astro.params.id);
 if (!id.success) return notFound();
-const detail = await orderDetail(db, user, id.data);
+const detail = await orderSummary(db, user, id.data);
 if (!detail.ok) return detail.code === "forbidden" ? forbidden() : notFound();
 const profile = await profileForBranch(db, user.branchId);
 if (!profile) return notFound();

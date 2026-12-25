@@ -7,7 +7,7 @@ import type { AppDb } from "../db/client.ts";
 import { workOrders, workOrderStatusHistory } from "../db/schema-orders.ts";
 import { orderTrackingTokens } from "../db/schema-reports.ts";
 import { bikes, customers } from "../db/schema-taller.ts";
-import { formatOrderNumber, getOrderHeader } from "./orders.ts";
+import { formatOrderNumber } from "./orders.ts";
 import { normalizeOrderStatus, statusLabel, TERMINAL_STATUSES } from "./rules.ts";
 import type { OrderStatus } from "./rules.ts";
 import { hashShareToken, shareTokenSchema } from "./share-tokens.ts";
@@ -50,22 +50,25 @@ export function trackingLink(siteUrl: string, token: string): string {
  * enlace ya enviado; si ninguno coincide (las dos claves rotaron), firma con el propio y actualiza
  * el hash. Sin fila: el del secreto propio.
  */
-async function tokenForOrder(db: AppDb, orderId: string, now: Date): Promise<string> {
+async function tokenForOrder(
+  db: AppDb,
+  orderId: string,
+  branchId: string,
+  tokenHash: string | null,
+  now: Date,
+): Promise<string> {
   const env = getTrackingEnv();
   const own = trackingTokenFor(orderId, env.TRACKING_TOKEN_SECRET);
-  const [row] = await db
-    .select({ tokenHash: orderTrackingTokens.tokenHash })
-    .from(orderTrackingTokens)
-    .where(eq(orderTrackingTokens.workOrderId, orderId))
-    .limit(1);
-  if (!row) return own;
+  if (tokenHash === null) return own;
   const legacy = trackingTokenFor(orderId, env.LEGACY_SECRET);
-  const match = [own, legacy].find((candidate) => hashShareToken(candidate) === row.tokenHash);
+  const match = [own, legacy].find((candidate) => hashShareToken(candidate) === tokenHash);
   if (match) return match;
   await db
     .update(orderTrackingTokens)
     .set({ tokenHash: hashShareToken(own), updatedAt: now })
-    .where(eq(orderTrackingTokens.workOrderId, orderId));
+    .where(
+      and(eq(orderTrackingTokens.workOrderId, orderId), eq(orderTrackingTokens.branchId, branchId)),
+    );
   return own;
 }
 
@@ -78,20 +81,42 @@ export async function ensureTrackingLink(
   now: Date,
 ): Promise<EnsureResult> {
   if (!can(actor.role, "orders.edit")) return { ok: false, code: "forbidden" };
-  const header = await getOrderHeader(db, actor, orderId);
-  if (!header || header.order.voidedAt) return { ok: false, code: "not_found" };
-  if (!canAccessOrder(actor, header.order)) return { ok: false, code: "forbidden" };
-  const token = await tokenForOrder(db, orderId, now);
-  await db
-    .insert(orderTrackingTokens)
-    .values({
-      branchId: actor.branchId,
-      workOrderId: orderId,
-      tokenHash: hashShareToken(token),
-      createdAt: now,
-      updatedAt: now,
+  const [order] = await db
+    .select({
+      status: workOrders.status,
+      assignedMechanicId: workOrders.assignedMechanicId,
+      tokenHash: orderTrackingTokens.tokenHash,
     })
-    .onConflictDoNothing({ target: orderTrackingTokens.workOrderId });
+    .from(workOrders)
+    .leftJoin(
+      orderTrackingTokens,
+      and(
+        eq(orderTrackingTokens.workOrderId, workOrders.id),
+        eq(orderTrackingTokens.branchId, actor.branchId),
+      ),
+    )
+    .where(
+      and(
+        eq(workOrders.id, orderId),
+        eq(workOrders.branchId, actor.branchId),
+        isNull(workOrders.voidedAt),
+      ),
+    )
+    .limit(1);
+  if (!order) return { ok: false, code: "not_found" };
+  if (!canAccessOrder(actor, order)) return { ok: false, code: "forbidden" };
+  const token = await tokenForOrder(db, orderId, actor.branchId, order.tokenHash, now);
+  if (order.tokenHash === null)
+    await db
+      .insert(orderTrackingTokens)
+      .values({
+        branchId: actor.branchId,
+        workOrderId: orderId,
+        tokenHash: hashShareToken(token),
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing({ target: orderTrackingTokens.workOrderId });
   return { ok: true, url: trackingLink(siteUrl, token), token };
 }
 

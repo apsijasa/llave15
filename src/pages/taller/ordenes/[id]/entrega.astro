@@ -34,7 +34,7 @@ import {
   TERMINAL_STATUSES,
   VAT_RATE_PERCENT,
 } from "../../../../server/taller/rules.ts";
-import { orderDetail } from "../../../../server/taller/status.ts";
+import { orderSummary } from "../../../../server/taller/status.ts";
 
 export const prerender = false;
 const db = getDb();
@@ -95,7 +95,7 @@ if (!id.success)
     status: 404,
     headers: { "cache-control": "no-store" },
   });
-const detail = await orderDetail(db, user, id.data);
+const detail = await orderSummary(db, user, id.data);
 if (!detail.ok) {
   if (detail.code === "forbidden") return forbiddenResponse();
   return new Response("Orden no encontrada.", {
