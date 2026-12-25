@@ -83,6 +83,7 @@ async function seedUsers(sql: Sql): Promise<boolean> {
   const ownerHash = await hashPassword(USERS.owner.password);
   const mechanicHash = await hashPassword(USERS.mechanic.password);
   const shopId = await seedShop(sql);
+  const p = VECTOR_BIKES_PROFILE;
   await sql`
     insert into branches (id, shop_id, name, next_order_number)
     values (${SEED.branchId}, ${shopId}, 'Vitacura', 1)

@@ -96,7 +96,10 @@ export async function updateShopIdentity(
   }
   const shopId = await shopIdOf(db, actor.branchId);
   if (!shopId) return { ok: false, code: "not_found" };
-  await db.update(shops).set({ ...parsed.data, updatedAt: now }).where(eq(shops.id, shopId));
+  await db
+    .update(shops)
+    .set({ ...parsed.data, updatedAt: now })
+    .where(eq(shops.id, shopId));
   return { ok: true };
 }
 

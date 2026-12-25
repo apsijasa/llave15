@@ -230,21 +230,24 @@ it("envía el resumen exacto de dos atrasadas y omite entregadas", async () => {
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ ok: true, overdue: 2, sent: true });
   expect(response.headers.get("cache-control")).toBe("no-store");
-  expect(consoleOutbox).toHaveLength(1);
-  const message = consoleOutbox[0];
-  expect(message?.to).toBe(getEmailEnv().SHOP_NOTIFY_EMAIL);
-  expect(message?.subject).toBe("Órdenes atrasadas: 2 · Vector Bikes");
-  expect(message?.text).toBe(
-    [
-      "OT-00001 · Ana Pérez · Scott Spark · prometida 06-10-2026 (2 días)",
-      "OT-00002 · Diego Muñoz · Scott Spark · prometida 07-10-2026 (1 días)",
-    ].join("\n"),
+  // Las dos órdenes son de sucursales distintas: cada una recibe su propio resumen.
+  expect(consoleOutbox).toHaveLength(2);
+  const text = (needle: string) => consoleOutbox.find(({ text }) => text.includes(needle))?.text;
+  expect(text("OT-00001")).toBe(
+    "OT-00001 · Ana Pérez · Scott Spark · prometida 06-10-2026 (2 días)",
   );
-  for (const sensitive of [EMAIL, PHONE, RUT, "OT-00003", "Vitacura"]) {
-    expect(`${message?.text}${message?.html}`).not.toContain(sensitive);
+  expect(text("OT-00002")).toBe(
+    "OT-00002 · Diego Muñoz · Scott Spark · prometida 07-10-2026 (1 días)",
+  );
+  for (const message of consoleOutbox) {
+    expect(message.to).toBe(getEmailEnv().SHOP_NOTIFY_EMAIL);
+    expect(message.subject).toBe("Órdenes atrasadas: 1 · Vector Bikes");
+    for (const sensitive of [EMAIL, PHONE, RUT, "OT-00003", "Vitacura"]) {
+      expect(`${message.text}${message.html}`).not.toContain(sensitive);
+    }
   }
   expect(await (await alerts()).json()).toEqual({ ok: true, overdue: 2, sent: true });
-  expect(consoleOutbox).toHaveLength(2);
+  expect(consoleOutbox).toHaveLength(4);
 });
 
 it("sin atrasadas no envía ni siquiera si el transporte fallaría", async () => {

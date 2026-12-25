@@ -59,7 +59,12 @@ function vectorBranchProfile(row: BranchRow, base: BranchProfileData): BranchPro
 
 async function missingRows(db: AppDb): Promise<BranchRow[]> {
   const rows = await db
-    .select({ branchId: branches.id, branchName: branches.name, shop: shops, profile: branchProfiles })
+    .select({
+      branchId: branches.id,
+      branchName: branches.name,
+      shop: shops,
+      profile: branchProfiles,
+    })
     .from(branches)
     .innerJoin(shops, eq(shops.id, branches.shopId))
     .leftJoin(branchProfiles, eq(branchProfiles.branchId, branches.id));
@@ -114,7 +119,11 @@ async function main(args: string[]): Promise<number> {
   let client: ReturnType<typeof postgres> | undefined;
   try {
     client = postgres(getDbEnv().DATABASE_URL, { max: 1, connect_timeout: 5 });
-    const result = await backfillMissingBranchProfiles(drizzle({ client }) as AppDb, new Date(), apply);
+    const result = await backfillMissingBranchProfiles(
+      drizzle({ client }) as AppDb,
+      new Date(),
+      apply,
+    );
     console.log(JSON.stringify(result));
     return 0;
   } catch {

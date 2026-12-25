@@ -12,9 +12,7 @@ const slug = Astro.params.slug ?? "";
 const branchList = await branchesOfShopBySlug(db, slug);
 const wanted = Astro.url.searchParams.get("sucursal");
 const chosenBranch =
-  branchList.length === 1
-    ? branchList[0]
-    : branchList.find((branch) => branch.id === wanted);
+  branchList.length === 1 ? branchList[0] : branchList.find((branch) => branch.id === wanted);
 const needsChoice = branchList.length > 1 && !chosenBranch;
 const scope = await scopeBySlug(db, slug, chosenBranch?.id);
 if (!scope) return new Response(null, { status: 404, headers: { "cache-control": "no-store" } });

@@ -67,14 +67,14 @@ describe("alta de sucursal", () => {
       .select()
       .from(branches)
       .where(eq(branches.id, shops.vector.branch.id));
-    const [newBranch] = await db
-      .select()
-      .from(branches)
-      .where(eq(branches.id, result.branchId));
+    const [newBranch] = await db.select().from(branches).where(eq(branches.id, result.branchId));
     expect(sourceBranch).toMatchObject({ cashControlEnabled: true, newOrderPricingMode: "final" });
     expect(newBranch).toMatchObject({ cashControlEnabled: false, newOrderPricingMode: "final" });
     expect(
-      await db.select().from(branchProfiles).where(eq(branchProfiles.branchId, shops.demo.branch.id)),
+      await db
+        .select()
+        .from(branchProfiles)
+        .where(eq(branchProfiles.branchId, shops.demo.branch.id)),
     ).toEqual(demoProfile);
     expect((await myBranches(db, shops.vector.owner)).map((b) => b.name)).toEqual([
       "Vitacura",
