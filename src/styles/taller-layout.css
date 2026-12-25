@@ -92,7 +92,41 @@
   align-self: flex-start;
 }
 .taller .taller-group + .taller-group {
-  margin-top: 20px;
+  margin-top: 8px;
+}
+.taller .taller-group .label {
+  color: var(--ink);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+/* Todos los grupos menos Operación se despliegan; abrir uno cierra el otro (details con name). */
+.taller .taller-group summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding-inline-end: 8px;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  list-style: none;
+}
+.taller .taller-group summary::-webkit-details-marker {
+  display: none;
+}
+.taller .taller-group summary::after {
+  content: "";
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-block-start: -4px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.taller .taller-group[open] summary::after {
+  margin-block-start: 4px;
+  transform: rotate(225deg);
 }
 .taller .taller-group ul {
   list-style: none;
@@ -206,7 +240,7 @@
     color: inherit;
   }
   .taller .taller-panel nav a,
-  .taller .taller-panel .label {
+  .taller .taller-group .label {
     color: var(--on-ink);
   }
   .taller .taller-panel nav a:hover {
@@ -224,7 +258,10 @@
     --aside-gap: 17px;
   }
   .taller .taller-group + .taller-group {
-    margin-top: 14px;
+    margin-top: 4px;
+  }
+  .taller .taller-group summary {
+    min-height: 34px;
   }
   .taller .taller-group ul {
     margin-top: 6px;
@@ -236,5 +273,31 @@
     min-height: 34px;
     padding-block: 4px;
     line-height: 1.3;
+  }
+}
+/* Notebook con mouse: Operación más el grupo abierto caben sin deslizar desde 720px de alto. */
+@media (min-width: 1024px) and (max-height: 899px) and (pointer: fine) {
+  .taller {
+    --aside-pad-y: 16px;
+    --aside-gap: 12px;
+  }
+  .taller .taller-group + .taller-group {
+    margin-top: 2px;
+  }
+  .taller .taller-group summary {
+    min-height: 28px;
+  }
+  .taller .taller-group ul {
+    margin-top: 2px;
+  }
+  .taller .taller-group li + li {
+    margin-top: 0;
+  }
+  .taller .taller-panel nav a {
+    min-height: 28px;
+    padding-block: 2px;
+  }
+  .taller .taller-exit {
+    padding-block-start: 0;
   }
 }

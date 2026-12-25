@@ -23,6 +23,7 @@ async function createProduct(page: Page) {
 test("el dueño calcula gastos, servicio y producto sin cambiar precios", async ({ page }) => {
   await createProduct(page);
   await page.getByRole("button", { name: "Menú", exact: true }).tap();
+  await page.getByRole("navigation", { name: "Taller", exact: true }).getByText("Gestión").tap();
   await page.getByRole("link", { name: "Calculadora", exact: true }).tap();
   for (const [label, value] of [
     ["Arriendo", "250000"],

@@ -80,15 +80,20 @@ function declarations(source: string, selector: string): string {
   return matches.map(([, , body]) => body).join("\n");
 }
 
-async function renderStaff(role: Role, libraryCurator = false): Promise<string> {
+async function renderStaff(
+  role: Role,
+  libraryCurator = false,
+  path = "/taller/ordenes",
+  isPlatformAdmin = false,
+): Promise<string> {
   const { default: TallerLayout } = await import("../../src/layouts/TallerLayout.astro");
   const container = await AstroContainer.create();
   return container.renderToString(TallerLayout, {
     props: {
       title: "Órdenes — Llave 15",
       description: "Gestión del taller",
-      path: "/taller/ordenes",
-      user: { name: "Ana", role, libraryCurator },
+      path,
+      user: { name: "Ana", role, libraryCurator, isPlatformAdmin },
     },
   });
 }
@@ -132,6 +137,36 @@ describe("firma de Llave 15 en los layouts (BG-49)", () => {
       );
     }
     expect(menuLinks(await renderStaff(role, true))).toEqual(links);
+  });
+
+  it.each([
+    ["/taller", null],
+    ["/taller/ordenes/1", null],
+    ["/taller/clientes/1", "Gestión"],
+    ["/admin/bloqueos", "Gestión"],
+    ["/taller/biblioteca/buscar", "Conocimiento"],
+    ["/taller/caja", "Inventario y caja"],
+    ["/plataforma", "Plataforma"],
+  ])("deja Operación fija y en %s abre solo el grupo %s", async (path, open) => {
+    const html = await renderStaff("owner", false, path, true);
+    const groups = [...html.matchAll(/<details\b([^>]*)>\s*<summary[^>]*>([^<]+)<\/summary>/g)];
+    expect(groups.map(([, , label]) => label)).toEqual([
+      "Gestión",
+      "Conocimiento",
+      "Inventario y caja",
+      "Plataforma",
+    ]);
+    // El mismo `name` hace que el navegador cierre un grupo al abrir otro.
+    for (const [, attributes] of groups) expect(attributes).toContain('name="taller-menu-grupo"');
+    const opened = groups.filter(([, attributes = ""]) => /\sopen\b/.test(attributes));
+    expect(opened.map(([, , label]) => label)).toEqual(open ? [open] : []);
+    expect(html).toMatch(/<p class="label"[^>]*>Operación<\/p>/);
+  });
+
+  it("muestra los nombres de grupo en mayúsculas y negrita", () => {
+    const label = declarations(mobileCss, ".taller .taller-group .label");
+    expect(label).toContain("text-transform: uppercase");
+    expect(label).toContain("font-weight: 700");
   });
 
   it("usa grafito, tinta clara y espacio libre para la firma, sin hex", () => {
