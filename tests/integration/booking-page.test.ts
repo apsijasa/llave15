@@ -102,6 +102,7 @@ describe("páginas públicas de reserva y privacidad por taller", () => {
         horizonDays: 14,
         blockMinutes: 60,
         codePrefix: "TD",
+        branchId: seeded.demo.branch.id,
         privacyHref: "/taller-demo/privacidad",
       },
     });

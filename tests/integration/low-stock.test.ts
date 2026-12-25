@@ -144,7 +144,7 @@ it("sin atrasos ni productos bajo mínimo conserva la respuesta exacta y no env�
   expect(transport.send).not.toHaveBeenCalled();
 });
 
-it("envía stock bajo de todas las sucursales ordenado por SKU, incluyendo igualdad", async () => {
+it("envía a cada sucursal su stock bajo, ordenado por SKU, incluyendo igualdad", async () => {
   await seedProduct("Z-01", { stockQty: 2 });
   await seedProduct("A-01", { branchId: otherBranchId, stockQty: 0, name: "Cadena <b>&" });
   await seedProduct("INACTIVO", { isActive: false });
@@ -154,12 +154,18 @@ it("envía stock bajo de todas las sucursales ordenado por SKU, incluyendo igual
   const result = await response;
   expect(result.status).toBe(200);
   expect(await result.json()).toEqual({ ok: true, overdue: 0, sent: true, lowStock: 2 });
-  expect(messages).toHaveLength(1);
-  expect(messages[0]).toMatchObject({
-    to: getEmailEnv().SHOP_NOTIFY_EMAIL,
-    subject: `Stock bajo mínimo: 2 · ${SITE.name}`,
-    text: "Stock bajo mínimo:\nA-01 · Cadena <b>& · stock 0 (mínimo 2)\nZ-01 · Producto Z-01 · stock 2 (mínimo 2)",
-  });
+  // Un correo por sucursal, cada uno solo con sus productos.
+  expect(messages).toHaveLength(2);
+  for (const message of messages) {
+    expect(message).toMatchObject({
+      to: getEmailEnv().SHOP_NOTIFY_EMAIL,
+      subject: `Stock bajo mínimo: 1 · ${SITE.name}`,
+    });
+  }
+  expect(messages.map(({ text }) => text)).toEqual([
+    "Stock bajo mínimo:\nA-01 · Cadena <b>& · stock 0 (mínimo 2)",
+    "Stock bajo mínimo:\nZ-01 · Producto Z-01 · stock 2 (mínimo 2)",
+  ]);
   expect(messages[0]?.html).toContain("Cadena &lt;b&gt;&amp;");
   expect(messages[0]?.html).not.toContain("<b>");
 });
