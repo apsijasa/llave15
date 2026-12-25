@@ -34,7 +34,7 @@ const canManageCustomers = can(user.role, "customers.manage");
 <TallerLayout title={`Buscar — ${PLATFORM.name}`} description="Busca clientes y órdenes de tu sucursal." path={PATH} user={user}>
   <div class="stack">
     <PageHeader title="Buscar" />
-    <Card><form method="get" action={PATH}>
+    <Card><form class="inline-form" method="get" action={PATH}>
       <div class="fields">
         <div class="field">
           <label for="workshop-search">Nombre, teléfono, RUT o número de orden</label>

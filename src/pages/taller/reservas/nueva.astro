@@ -167,7 +167,7 @@ const fields: {
       <a slot="actions" href="/taller/reservas">Volver a reservas</a>
     </PageHeader>
     {error && <p role="alert">{error}</p>}
-    <Card><form method="get" action={PATH}>
+    <Card><form class="inline-form" method="get" action={PATH}>
       <div class="fields">
         <div class="field">
           <label for="service_date">Día</label>

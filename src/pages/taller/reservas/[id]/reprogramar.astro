@@ -155,7 +155,7 @@ const currentTime = DateTime.fromJSDate(booking.startsAt).setZone(TIMEZONE).toFo
     {error && <p role="alert">{error}</p>}
     {reschedulable && (
       <>
-        <Card><form method="get" action={PATH}>
+        <Card><form class="inline-form" method="get" action={PATH}>
           <div class="fields">
             <div class="field">
               <label for="service_date">Día</label>

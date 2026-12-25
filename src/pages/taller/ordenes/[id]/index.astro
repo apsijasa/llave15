@@ -297,7 +297,7 @@ const trackingText = tracking.ok
       {!isTerminal && can(user.role, "reception.perform") && <DeliveryDateCard action={PATH} value={values.date ?? order.estimatedDeliveryDate ?? ""} error={fieldErrors.date} saved={Astro.url.searchParams.get("hecho") === "fecha"} notified={Astro.url.searchParams.get("avisado") === "1"} />}
       <Card id="assignment-title" title="Mecánico asignado">
         <p>{mechanicName ?? "Sin asignar"}</p>
-        {can(user.role, "orders.assign") && <form method="post" action={PATH}>
+        {can(user.role, "orders.assign") && <form class="inline-form" method="post" action={PATH}>
           <input type="hidden" name="action" value="assign" />
           <div class="field"><label for="mechanicId">Mecánico</label><select id="mechanicId" name="mechanicId" aria-invalid={Boolean(fieldErrors.mechanicId)} aria-describedby={fieldErrors.mechanicId ? "mechanicId-error" : undefined}><option value="">Sin asignar</option>{mechanics.map((mechanic) => <option value={mechanic.id} selected={mechanic.id === order.assignedMechanicId}>{mechanic.name}</option>)}</select>{fieldErrors.mechanicId && <p id="mechanicId-error">{fieldErrors.mechanicId}</p>}</div>
           <button class="btn" type="submit">Guardar asignación</button>
@@ -371,7 +371,16 @@ const trackingText = tracking.ok
     display: flex;
     flex-wrap: wrap;
     align-items: end;
-    gap: 8px;
+    gap: 16px;
+  }
+  .taller .order-status-form {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+  }
+  .taller .order-status-form .field,
+  .taller .order-status-form .status-selection {
+    justify-self: stretch;
   }
   .taller .status-selection .field {
     flex: 1 1 260px;
