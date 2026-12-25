@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { getTableColumns, and, asc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { SessionUser } from "../auth/admin-auth.ts";
 import { can } from "../auth/permissions.ts";
@@ -13,7 +13,7 @@ import { FORM_PAYMENT_METHODS, PAYMENT_KINDS, POS_PROVIDERS, TERMINAL_STATUSES }
 import { recordStatusChange } from "./orders.ts";
 import { normalizeOrderStatus } from "./rules.ts";
 import type { OrderStatus } from "./rules.ts";
-import { canAccessOrder } from "./status.ts";
+import { orderListFilter, canAccessOrder } from "./status.ts";
 
 const clpInteger = z
   .union([
@@ -304,10 +304,13 @@ export async function voidPayment(db: AppDb, actor: SessionUser, paymentId: stri
 }
 
 export async function listPayments(db: AppDb, actor: SessionUser, orderId: string) {
-  if (!(await accessibleOrder(db, actor, orderId)).ok) return [];
   const rows = await db
-    .select()
+    .select(getTableColumns(payments))
     .from(payments)
+    .innerJoin(
+      workOrders,
+      and(eq(workOrders.id, payments.workOrderId), orderListFilter(actor, "all")),
+    )
     .where(
       and(
         eq(payments.branchId, actor.branchId),

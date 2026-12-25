@@ -379,6 +379,13 @@
       "when": 1797208521931,
       "tag": "0053_nervous_exiles",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797720704537,
+      "tag": "0054_charming_goblin_queen",
+      "breakpoints": true
     }
   ]
 }

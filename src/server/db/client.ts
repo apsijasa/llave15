@@ -1,7 +1,9 @@
+import { markPoolInit, queryCounter } from "../../lib/db-metrics.ts";
 import { sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { parse as parseTextArray } from "postgres-array";
 import { getDbEnv } from "../../lib/env.ts";
 
 export type AppDb = PgDatabase<PgQueryResultHKT>;
@@ -76,18 +78,29 @@ export function isPooledUrl(url: string): boolean {
   }
 }
 
+// El esquema solo usa arreglos text[] (OID 1009). Registrar su lector evita
+// consultar pg_type en cada conexión física. Drizzle ya serializa las escrituras.
+export function createDbClient(url: string): Sql {
+  const pooled = isPooledUrl(url);
+  const client = postgres(url, {
+    max: POOL_SIZE,
+    idle_timeout: IDLE_TIMEOUT_SECONDS,
+    connect_timeout: CONNECT_TIMEOUT_SECONDS,
+    fetch_types: false,
+    ...(pooled ? {} : { connection: SESSION_LIMITS }),
+  });
+  client.options.parsers[1009] = parseTextArray;
+  return pooled ? client : withPreparedStatements(client);
+}
+
 export function getDb(): AppDb {
   if (!cached) {
     const { DATABASE_URL } = getDbEnv();
-    const pooled = isPooledUrl(DATABASE_URL);
-    const client = postgres(DATABASE_URL, {
-      max: POOL_SIZE,
-      idle_timeout: IDLE_TIMEOUT_SECONDS,
-      connect_timeout: CONNECT_TIMEOUT_SECONDS,
-      ...(pooled ? {} : { connection: SESSION_LIMITS }),
-    });
+    const client = createDbClient(DATABASE_URL);
+    markPoolInit();
     cached = drizzle({
-      client: pooled ? client : withPreparedStatements(client),
+      logger: queryCounter,
+      client,
     }) as unknown as AppDb;
   }
   return cached;

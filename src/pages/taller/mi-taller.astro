@@ -10,9 +10,14 @@ import { isAllowedOrigin } from "../../server/api/handlers.ts";
 import { loginRedirect, requireAdmin, SESSION_COOKIE } from "../../server/auth/admin-auth.ts";
 import { can, forbiddenResponse } from "../../server/auth/permissions.ts";
 import { getDb } from "../../server/db/client.ts";
-import { shopSettingsFromForm } from "../../server/shops/create-shop.ts";
+import { branchProfileFromForm, shopIdentityFromForm } from "../../server/shops/create-shop.ts";
 import type { FieldErrors } from "../../server/shops/create-shop.ts";
-import { myShop, updateMyShop, uploadMyShopLogo } from "../../server/shops/my-shop.ts";
+import {
+  myShop,
+  updateMyShop,
+  updateShopIdentity,
+  uploadMyShopLogo,
+} from "../../server/shops/my-shop.ts";
 import { getStorage } from "../../server/storage/storage.ts";
 
 export const prerender = false;
@@ -30,7 +35,9 @@ Astro.response.headers.set("cache-control", "no-store");
 const PATH = "/taller/mi-taller";
 
 let fields: FieldErrors = {};
-let posted: Record<string, string> | null = null;
+let identityFields: FieldErrors = {};
+let branchPosted: Record<string, string> | null = null;
+let identityPosted: Record<string, string> | null = null;
 let logoError: string | null = null;
 let goalError: string | null = null;
 let goalPosted: string | null = null;
@@ -60,13 +67,25 @@ if (Astro.request.method === "POST") {
     if (result.code === "forbidden") return forbiddenResponse();
     goalError = result.fields.amount;
     Astro.response.status = 422;
+  } else if (form.get("accion") === "identidad") {
+    const result = await updateShopIdentity(db, user, shopIdentityFromForm(form), now);
+    if (result.ok) return Astro.redirect(`${PATH}?hecho=identidad`, 303);
+    if (result.code === "forbidden") return forbiddenResponse();
+    identityFields =
+      result.code === "validation_error" ? result.fields : { form: "No encontramos tu taller." };
+    identityPosted = Object.fromEntries(
+      [...form.entries()].map(([name, value]) => [name, String(value)]),
+    );
+    Astro.response.status = 422;
   } else {
-    const result = await updateMyShop(db, user, shopSettingsFromForm(form), now);
+    const result = await updateMyShop(db, user, branchProfileFromForm(form), now);
     if (result.ok) return Astro.redirect(`${PATH}?hecho=guardar`, 303);
     if (result.code === "forbidden") return forbiddenResponse();
     fields =
       result.code === "validation_error" ? result.fields : { form: "No encontramos tu taller." };
-    posted = Object.fromEntries([...form.entries()].map(([name, value]) => [name, String(value)]));
+    branchPosted = Object.fromEntries(
+      [...form.entries()].map(([name, value]) => [name, String(value)]),
+    );
     Astro.response.status = 422;
   }
 }
@@ -88,10 +107,14 @@ const DAYS = [
   ["6", "Sábado"],
   ["7", "Domingo"],
 ] as const;
-const stored: Record<string, string> = {
+const storedIdentity: Record<string, string> = {
   name: shop.name,
   legalName: shop.legalName ?? "",
   rut: shop.rut ?? "",
+  instagramUrl: shop.instagramUrl ?? "",
+  websiteUrl: shop.websiteUrl ?? "",
+};
+const storedBranch: Record<string, string> = {
   email: shop.email,
   notifyEmail: shop.notifyEmail,
   phone: shop.phone,
@@ -101,8 +124,6 @@ const stored: Record<string, string> = {
   locality: shop.locality,
   region: shop.region,
   mapsUrl: shop.mapsUrl ?? "",
-  instagramUrl: shop.instagramUrl ?? "",
-  websiteUrl: shop.websiteUrl ?? "",
   dailyCapacity: String(shop.dailyCapacity),
   blockMinutes: String(shop.blockMinutes),
   minNoticeMinutes: String(shop.minNoticeMinutes),
@@ -122,10 +143,20 @@ const stored: Record<string, string> = {
     ),
   ),
 };
-const value = (name: string) => (posted ? (posted[name] ?? "") : (stored[name] ?? ""));
+const branchValue = (name: string) =>
+  branchPosted ? (branchPosted[name] ?? "") : (storedBranch[name] ?? "");
+const identityValue = (name: string) =>
+  identityPosted ? (identityPosted[name] ?? "") : (storedIdentity[name] ?? "");
 const errorId = (name: string) => (fields[name] ? `${name}-error` : undefined);
-const PROFILE = [
+const identityErrorId = (name: string) => (identityFields[name] ? `${name}-error` : undefined);
+const IDENTITY = [
   ["name", "Nombre del taller", "text"],
+  ["legalName", "Razón social (opcional)", "text"],
+  ["rut", "RUT (opcional)", "text"],
+  ["instagramUrl", "Instagram (opcional)", "url"],
+  ["websiteUrl", "Sitio web (opcional; el logo de tu página de reservas enlaza ahí)", "url"],
+] as const;
+const BRANCH_CONTACT = [
   ["email", "Correo público", "email"],
   ["notifyEmail", "Correo de avisos", "email"],
   ["phone", "Teléfono (+569XXXXXXXX)", "tel"],
@@ -134,11 +165,7 @@ const PROFILE = [
   ["addressShort", "Dirección corta", "text"],
   ["locality", "Comuna", "text"],
   ["region", "Región", "text"],
-  ["legalName", "Razón social (opcional)", "text"],
-  ["rut", "RUT (opcional)", "text"],
   ["mapsUrl", "Enlace a Google Maps (opcional)", "url"],
-  ["instagramUrl", "Instagram (opcional)", "url"],
-  ["websiteUrl", "Sitio web (opcional; el logo de tu página de reservas enlaza ahí)", "url"],
 ] as const;
 const BOOKING = [
   ["dailyCapacity", "Bicis por día"],
@@ -151,48 +178,68 @@ const done = Astro.url.searchParams.get("hecho");
 const notice =
   done === "meta"
     ? "Meta guardada."
-    : done === "guardar"
-      ? "Cambios guardados."
-      : done === "logo"
-        ? "Logo actualizado."
-        : null;
+    : done === "identidad"
+      ? "Identidad compartida guardada."
+      : done === "guardar"
+        ? `Configuración de ${shop.branchName} guardada.`
+        : done === "logo"
+          ? "Logo actualizado."
+          : null;
 ---
 
 <TallerLayout title={`Mi taller — ${PLATFORM.name}`} description="Datos, horarios y retiro del taller." path={PATH} user={user}>
   <div class="stack">
     <p><a href="/taller/sucursales">Sucursales</a></p>
     <PageHeader title="Mi taller" subtitle={`Página de reservas: /${shop.slug}/reservar · prefijo ${shop.codePrefix}`} />
+    <p><strong>Sucursal que estás editando: {shop.branchName}</strong></p>
     {notice && <p role="status">{notice}</p>}
-    {Object.keys(fields).length > 0 && <p role="alert">Revisa los campos marcados.</p>}
+    {(Object.keys(fields).length > 0 || Object.keys(identityFields).length > 0) && <p role="alert">Revisa los campos marcados.</p>}
     <form method="post" action={PATH} class="stack">
-      <input type="hidden" name="accion" value="guardar" />
-      <Card title="Datos del taller">
+      <input type="hidden" name="accion" value="identidad" />
+      <Card title="Identidad compartida del taller">
+        <p class="muted">El nombre, los datos legales y el logo se comparten entre las sucursales.</p>
         <div class="fields">
-          {PROFILE.map(([name, label, type]) => (
+          {IDENTITY.map(([name, label, type]) => (
             <div class="field">
               <label for={`f-${name}`}>{label}</label>
-              <input id={`f-${name}`} name={name} type={type} value={value(name)} aria-invalid={Boolean(fields[name])} aria-describedby={errorId(name)} />
+              <input id={`f-${name}`} name={name} type={type} value={identityValue(name)} aria-invalid={Boolean(identityFields[name])} aria-describedby={identityErrorId(name)} />
+              {identityFields[name] && <p id={`${name}-error`}>{identityFields[name]}</p>}
+            </div>
+          ))}
+        </div>
+        <p><button type="submit" class="btn">Guardar identidad compartida</button></p>
+      </Card>
+    </form>
+    <form method="post" action={PATH} class="stack">
+      <input type="hidden" name="accion" value="guardar" />
+      <Card title={`Sucursal ${shop.branchName}: contacto y dirección`}>
+        <p class="muted">Estos datos solo se aplican a {shop.branchName}. Guarda esta sucursal antes de cambiar a otra.</p>
+        <div class="fields">
+          {BRANCH_CONTACT.map(([name, label, type]) => (
+            <div class="field">
+              <label for={`f-${name}`}>{label}</label>
+              <input id={`f-${name}`} name={name} type={type} value={branchValue(name)} aria-invalid={Boolean(fields[name])} aria-describedby={errorId(name)} />
               {fields[name] && <p id={`${name}-error`}>{fields[name]}</p>}
             </div>
           ))}
         </div>
       </Card>
-      <Card title="Reservas y retiro">
+      <Card title="Disponibilidad, horarios y retiro">
         <div class="fields">
           {BOOKING.map(([name, label]) => (
             <div class="field">
               <label for={`f-${name}`}>{label}</label>
-              <input id={`f-${name}`} name={name} inputmode="numeric" value={value(name)} aria-invalid={Boolean(fields[name])} aria-describedby={errorId(name)} />
+              <input id={`f-${name}`} name={name} inputmode="numeric" value={branchValue(name)} aria-invalid={Boolean(fields[name])} aria-describedby={errorId(name)} />
               {fields[name] && <p id={`${name}-error`}>{fields[name]}</p>}
             </div>
           ))}
           <div class="field">
             <label for="f-pickupComunas">Comunas de retiro (separadas por coma)</label>
-            <input id="f-pickupComunas" name="pickupComunas" value={value("pickupComunas")} aria-invalid={Boolean(fields.pickupComunas)} aria-describedby={errorId("pickupComunas")} />
+            <input id="f-pickupComunas" name="pickupComunas" value={branchValue("pickupComunas")} aria-invalid={Boolean(fields.pickupComunas)} aria-describedby={errorId("pickupComunas")} />
             {fields.pickupComunas && <p id="pickupComunas-error">{fields.pickupComunas}</p>}
           </div>
           <label class="field" for="f-pickupEnabled">
-            <span><input id="f-pickupEnabled" name="pickupEnabled" type="checkbox" checked={value("pickupEnabled") === "on"} /> Ofrece retiro a domicilio</span>
+            <span><input id="f-pickupEnabled" name="pickupEnabled" type="checkbox" checked={branchValue("pickupEnabled") === "on"} /> Ofrece retiro a domicilio</span>
           </label>
         </div>
         {(["recepcion", "retiro"] as const).map((prefix) => (
@@ -205,16 +252,16 @@ const notice =
                 <div class="field">
                   <span>{label}</span>
                   <label for={`${prefix}-${day}-open`}>Abre</label>
-                  <input id={`${prefix}-${day}-open`} name={`${prefix}-${day}-open`} type="time" value={value(`${prefix}-${day}-open`)} />
+                  <input id={`${prefix}-${day}-open`} name={`${prefix}-${day}-open`} type="time" value={branchValue(`${prefix}-${day}-open`)} />
                   <label for={`${prefix}-${day}-close`}>Cierra</label>
-                  <input id={`${prefix}-${day}-close`} name={`${prefix}-${day}-close`} type="time" value={value(`${prefix}-${day}-close`)} />
+                  <input id={`${prefix}-${day}-close`} name={`${prefix}-${day}-close`} type="time" value={branchValue(`${prefix}-${day}-close`)} />
                 </div>
               ))}
             </div>
           </fieldset>
         ))}
       </Card>
-      <p><button type="submit" class="btn">Guardar cambios</button></p>
+      <p><button type="submit" class="btn">Guardar configuración de {shop.branchName}</button></p>
     </form>
     <section id="meta">
       <Card title="Meta de ingreso">

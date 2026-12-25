@@ -102,11 +102,29 @@ async function orderHistory(db: AppDb, actor: SessionUser, id: string) {
     .orderBy(asc(workOrderStatusHistory.createdAt), asc(workOrderStatusHistory.id));
 }
 
-export async function orderDetail(db: AppDb, actor: SessionUser, id: string) {
+export async function orderSummary(db: AppDb, actor: SessionUser, id: string) {
   const header = await getOrderHeader(db, actor, id);
   if (!header || header.order.voidedAt) return { ok: false, code: "not_found" } as const;
   if (!canAccessOrder(actor, header.order)) return { ok: false, code: "forbidden" } as const;
   const { customer, order, bike } = header;
+  return {
+    ok: true,
+    order,
+    bike,
+    customer: {
+      id: customer.id,
+      name: customer.name,
+      ...(can(actor.role, "customers.manage")
+        ? { phoneE164: customer.phoneE164, email: customer.email, rut: customer.rut }
+        : {}),
+    },
+  } as const;
+}
+
+export async function orderDetail(db: AppDb, actor: SessionUser, id: string) {
+  const summary = await orderSummary(db, actor, id);
+  if (!summary.ok) return summary;
+  const { order } = summary;
   // Lecturas independientes: van en paralelo para no sumar un viaje a la base por cada una.
   const [[warranty], [mechanic], history] = await Promise.all([
     order.warrantyOfOrderId
@@ -129,16 +147,7 @@ export async function orderDetail(db: AppDb, actor: SessionUser, id: string) {
     orderHistory(db, actor, id),
   ]);
   return {
-    ok: true,
-    order,
-    bike,
-    customer: {
-      id: customer.id,
-      name: customer.name,
-      ...(can(actor.role, "customers.manage")
-        ? { phoneE164: customer.phoneE164, email: customer.email, rut: customer.rut }
-        : {}),
-    },
+    ...summary,
     history,
     warrantyOfNumber: warranty?.number ?? null,
     mechanicName: mechanic?.name ?? null,
@@ -148,7 +157,7 @@ export async function orderDetail(db: AppDb, actor: SessionUser, id: string) {
 type OrderScope = z.infer<typeof orderScopeSchema>["scope"];
 
 /** Filtro común de la lista y de su conteo: sucursal, vigentes, alcance y acceso del mecánico. */
-function orderListFilter(actor: SessionUser, scope: OrderScope) {
+export function orderListFilter(actor: SessionUser, scope: OrderScope) {
   const mechanicAccess = or(
     eq(workOrders.assignedMechanicId, actor.id),
     and(

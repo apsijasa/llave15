@@ -5,10 +5,12 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { IslandShop } from "../../src/components/islands/booking-state.ts";
 import type { AppDb } from "../../src/server/db/client.ts";
+import { branchProfiles } from "../../src/server/db/schema-branch-profiles.ts";
 import { shops } from "../../src/server/db/schema-shops.ts";
 import { VECTOR_BIKES_SITE } from "../../web/vector-bikes/src/content/site.ts";
 import type { TestDb } from "../helpers/pglite.ts";
 import { createTestDb } from "../helpers/pglite.ts";
+import { insertBranchForShop } from "../helpers/shops.ts";
 import { seedTwoShops } from "../helpers/two-shops.ts";
 
 const holder = vi.hoisted(() => ({ db: null as AppDb | null }));
@@ -47,7 +49,7 @@ function islandProps(html: string): { siteKey: string; shop: IslandShop } {
   return revive([0, serialized]) as { siteKey: string; shop: IslandShop };
 }
 
-async function render(page: Page, slug: string): Promise<Response> {
+async function render(page: Page, slug: string, query = ""): Promise<Response> {
   const { default: component } =
     page === "reservar"
       ? await import("../../src/pages/[slug]/reservar.astro")
@@ -56,7 +58,7 @@ async function render(page: Page, slug: string): Promise<Response> {
   container.addServerRenderer({ name: "@astrojs/preact", renderer: preactRenderer });
   container.addClientRenderer({ name: "@astrojs/preact", entrypoint: "@astrojs/preact/client.js" });
   return container.renderToResponse(component, {
-    request: new Request(`https://llave15.cl/${slug}/${page}`),
+    request: new Request(`https://llave15.cl/${slug}/${page}${query}`),
     params: { slug },
     partial: false,
   });
@@ -100,6 +102,7 @@ describe("páginas públicas de reserva y privacidad por taller", () => {
         horizonDays: 14,
         blockMinutes: 60,
         codePrefix: "TD",
+        branchId: seeded.demo.branch.id,
         privacyHref: "/taller-demo/privacidad",
       },
     });
@@ -128,7 +131,12 @@ describe("páginas públicas de reserva y privacidad por taller", () => {
     const html = await response.text();
     expect(islandProps(html)).toEqual({
       siteKey: import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "",
-      shop: { ...VECTOR_BIKES_SITE.islandShop, privacyHref: "/vector-bikes/privacidad" },
+      shop: {
+        ...VECTOR_BIKES_SITE.islandShop,
+        horizonDays: 30,
+        branchId: seeded.vector.branch.id,
+        privacyHref: "/vector-bikes/privacidad",
+      },
     });
     expect(html).not.toContain("Taller Demo");
   });
@@ -147,9 +155,24 @@ describe("páginas públicas de reserva y privacidad por taller", () => {
   });
 
   it("limita los días solicitados al horizonte de un taller menor a 14", async () => {
-    await test.db.update(shops).set({ horizonDays: 7 }).where(eq(shops.id, seeded.demo.shop.id));
+    await test.db
+      .update(branchProfiles)
+      .set({ horizonDays: 7 })
+      .where(eq(branchProfiles.branchId, seeded.demo.branch.id));
     const html = await (await render("reservar", "taller-demo")).text();
     expect(islandProps(html).shop.horizonDays).toBe(7);
+  });
+
+  it("limita a 30 días un horizonte mayor sin reducir el perfil de la sucursal", async () => {
+    await test.db
+      .update(branchProfiles)
+      .set({ horizonDays: 45 })
+      .where(eq(branchProfiles.branchId, seeded.vector.branch.id));
+
+    const html = await (
+      await render("reservar", "vector-bikes", `?sucursal=${seeded.vector.branch.id}`)
+    ).text();
+    expect(islandProps(html).shop.horizonDays).toBe(30);
   });
 
   it("publica el aviso original con los datos del Taller Demo y noindex", async () => {
@@ -201,5 +224,71 @@ describe("páginas públicas de reserva y privacidad por taller", () => {
   it("la privacidad del taller lleva noindex y ningún canonical", async () => {
     const html = await (await render("privacidad", "taller-demo")).text();
     expect(html).not.toContain('rel="canonical"');
+  });
+
+  it("no muestra la dirección ni el correo hasta elegir una sucursal", async () => {
+    const santiago = await insertBranchForShop(test.db, seeded.vector.shop.id, "Santiago");
+    await test.db
+      .update(branchProfiles)
+      .set({
+        streetAddress: "Chiloé 1927",
+        addressShort: "Chiloé 1927, Santiago",
+        locality: "Santiago",
+        mapsUrl: "https://maps.example/santiago",
+        pickupEnabled: false,
+        pickupFeeClp: 0,
+        pickupComunas: [],
+      })
+      .where(eq(branchProfiles.branchId, santiago.id));
+
+    for (const page of ["reservar", "privacidad"] as const) {
+      const html = await (await render(page, "vector-bikes")).text();
+      expect(html).toContain(
+        page === "reservar" ? "¿En qué sucursal quieres reservar?" : "Elige una sucursal",
+      );
+      expect(html).not.toContain("Avenida Kennedy 7666");
+      expect(html).not.toContain("Chiloé 1927");
+      expect(html).not.toContain("info@vectorbikes.cl");
+    }
+  });
+
+  it("muestra en Vitacura y Santiago su dirección y modalidad de reserva", async () => {
+    const santiago = await insertBranchForShop(test.db, seeded.vector.shop.id, "Santiago");
+    await test.db
+      .update(branchProfiles)
+      .set({
+        streetAddress: "Chiloé 1927",
+        addressShort: "Chiloé 1927, Santiago",
+        locality: "Santiago",
+        mapsUrl: "https://maps.example/santiago",
+        pickupEnabled: false,
+        pickupFeeClp: 0,
+        pickupComunas: [],
+      })
+      .where(eq(branchProfiles.branchId, santiago.id));
+
+    const vitacuraHtml = await (
+      await render("reservar", "vector-bikes", `?sucursal=${seeded.vector.branch.id}`)
+    ).text();
+    expect(vitacuraHtml).toContain("Av. Kennedy 7666, Vitacura");
+    expect(vitacuraHtml).toContain("Las Condes");
+    expect(vitacuraHtml).toContain("$15.000");
+    expect(islandProps(vitacuraHtml).shop.branchName).toBe("Vitacura");
+
+    const santiagoHtml = await (
+      await render("reservar", "vector-bikes", `?sucursal=${santiago.id}`)
+    ).text();
+    expect(santiagoHtml).toContain("Chiloé 1927, Santiago");
+    expect(santiagoHtml).not.toContain("mode-retiro");
+    expect(santiagoHtml).not.toContain("Retiro y devolución");
+    expect(islandProps(santiagoHtml).shop).toMatchObject({
+      branchId: santiago.id,
+      branchName: "Santiago",
+      addressShort: "Chiloé 1927, Santiago",
+      pickupEnabled: false,
+      pickupFeeClp: 0,
+      pickupComunas: [],
+      horizonDays: 30,
+    });
   });
 });

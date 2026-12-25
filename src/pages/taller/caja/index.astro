@@ -139,13 +139,15 @@ if (Astro.request.method === "POST") {
   error = ERRORS[result.code] ?? "No se pudo completar la operación.";
 }
 
-const cash = await cashStatus(db, user.branchId);
-const [current, sessions] = await Promise.all([
-  cash.mode === "open" ? currentCashSession(db, user) : null,
+const [cash, sessions] = await Promise.all([
+  cashStatus(db, user.branchId),
   listCashSessions(db, user),
 ]);
+const [current, summary] =
+  cash.mode === "open"
+    ? await Promise.all([currentCashSession(db, user), dayPaymentsSummary(db, user, now)])
+    : [null, []];
 const session = current && !("ok" in current) ? current : null;
-const summary = session ? await dayPaymentsSummary(db, user, now) : [];
 const otherMethods = Array.isArray(summary)
   ? summary.filter((row) => row.method !== "efectivo")
   : [];

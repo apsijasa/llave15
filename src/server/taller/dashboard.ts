@@ -121,12 +121,12 @@ function isOverdue(row: OrderRow, today: string) {
   );
 }
 
-function isDueSoon(row: OrderRow, today: string) {
+function isDueSoon(row: OrderRow, today: string, until: string) {
   return (
     hasLoad(row) &&
     row.estimatedDeliveryDate !== null &&
     row.estimatedDeliveryDate >= today &&
-    row.estimatedDeliveryDate <= addDays(today, 2)
+    row.estimatedDeliveryDate <= until
   );
 }
 
@@ -216,6 +216,7 @@ function pendingPayments(orders: OrderRow[]) {
 export async function adminDashboard(db: AppDb, actor: SessionUser, now: Date) {
   if (!can(actor.role, "dashboard.admin")) return null;
   const today = localToday(now);
+  const until = addDays(today, 2);
   const finance = can(actor.role, "dashboard.finance");
   const [orders, bookingsToday, incomeTodayClp, mechanics] = await Promise.all([
     dashboardOrders(db, actor),
@@ -247,7 +248,7 @@ export async function adminDashboard(db: AppDb, actor: SessionUser, now: Date) {
       .filter((order) => ["lista_para_retirar", "pagado"].includes(order.status))
       .map(orderItem),
     overdue: orders.filter((order) => isOverdue(order, today)).map(orderItem),
-    upcomingDeliveries: orders.filter((order) => isDueSoon(order, today)).map(orderItem),
+    upcomingDeliveries: orders.filter((order) => isDueSoon(order, today, until)).map(orderItem),
     loadByMechanic: mechanicLoad(mechanics, orders),
     pendingPayments: finance ? pendingPayments(orders) : null,
   };
@@ -256,9 +257,10 @@ export async function adminDashboard(db: AppDb, actor: SessionUser, now: Date) {
 export async function mechanicDashboard(db: AppDb, actor: SessionUser, now: Date) {
   if (!can(actor.role, "dashboard.mechanic")) return null;
   const today = localToday(now);
+  const until = addDays(today, 2);
   const [orders, bookingsSoon] = await Promise.all([
     dashboardOrders(db, actor),
-    activeBookings(db, actor.branchId, today, addDays(today, 2)),
+    activeBookings(db, actor.branchId, today, until),
   ]);
   const assigned = orders.filter((order) => order.assignedMechanicId === actor.id);
   const byStatus = (status: OrderStatus) =>
@@ -279,7 +281,7 @@ export async function mechanicDashboard(db: AppDb, actor: SessionUser, now: Date
     overdue: assigned.filter((order) => isOverdue(order, today)).map(orderItem),
     waitingApproval: byStatus("esperando_aprobacion"),
     waitingParts: byStatus("esperando_repuesto"),
-    dueSoon: assigned.filter((order) => isDueSoon(order, today)).map(orderItem),
+    dueSoon: assigned.filter((order) => isDueSoon(order, today, until)).map(orderItem),
     qcPending: byStatus("en_progreso"),
     unassigned: orders
       .filter(

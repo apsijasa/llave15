@@ -154,7 +154,7 @@ it("cada recordatorio usa la marca y el remitente de la sucursal de su orden", a
   expect(await sendMaintenanceReminders(test.db, NOW)).toEqual({ sent: 0, failed: 0 });
 });
 
-it("resume por taller, reuniendo sus sucursales y aislando órdenes y stock", async () => {
+it("resume por sucursal, aislando órdenes y stock", async () => {
   const branch = await insertBranchForShop(test.db, pair.vector.shop.id, "Segunda sucursal");
   const actor = { ...pair.vector.owner, branchId: branch.id };
   await seedOrder(pair.vector.owner, 1, "Ana");
@@ -163,20 +163,25 @@ it("resume por taller, reuniendo sus sucursales y aislando órdenes y stock", as
   await seedProduct(actor, "VB-01");
   await seedProduct(pair.demo.owner, "TD-01");
   expect(await sendOverdueDigest(test.db, NOW)).toEqual({ overdue: 3, sent: true, lowStock: 2 });
-  expect(consoleOutbox).toHaveLength(2);
-  const vector = consoleOutbox.find((email) => email.to === pair.vector.shop.notifyEmail);
+  expect(consoleOutbox).toHaveLength(3);
+  const vector = consoleOutbox.filter((email) => email.to === pair.vector.shop.notifyEmail);
   const demo = consoleOutbox.find((email) => email.to === pair.demo.shop.notifyEmail);
-  expect(vector).toMatchObject({
-    subject: "Órdenes atrasadas: 2 · Vector Bikes",
-    from: "Vector Bikes · Llave 15 <reservas@send.vectorbikes.cl>",
-    replyTo: pair.vector.shop.email,
-    text: [
-      "OT-00001 · Ana · Trek Marlin · prometida 18-11-2026 (1 días)",
+  expect(vector).toHaveLength(2);
+  for (const email of vector) {
+    expect(email).toMatchObject({
+      subject: "Órdenes atrasadas: 1 · Vector Bikes",
+      from: "Vector Bikes · Llave 15 <reservas@send.vectorbikes.cl>",
+      replyTo: pair.vector.shop.email,
+    });
+  }
+  expect(vector.map(({ text }) => text).sort()).toEqual([
+    "OT-00001 · Ana · Trek Marlin · prometida 18-11-2026 (1 días)",
+    [
       "OT-00002 · Berta · Trek Marlin · prometida 18-11-2026 (1 días)",
       "Stock bajo mínimo:",
       "VB-01 · Producto VB-01 · stock 1 (mínimo 2)",
     ].join("\n"),
-  });
+  ]);
   expect(demo).toMatchObject({
     subject: "Órdenes atrasadas: 1 · Taller Demo",
     from: "Taller Demo · Llave 15 <reservas@send.vectorbikes.cl>",

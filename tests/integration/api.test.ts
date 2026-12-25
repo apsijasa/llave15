@@ -101,6 +101,25 @@ describe("API pública", () => {
     expect(payload.days[3]?.status).toBe("holiday");
   });
 
+  it("incluye el día 30 futuro en el rango de 31 fechas y deja el día 31 fuera", async () => {
+    const url = new URL(
+      "https://vectorbikes.cl/api/disponibilidad?desde=2026-09-15&dias=31&modo=taller",
+    );
+    const response = await handleAvailability(url, ctx);
+    expect(response.status).toBe(200);
+
+    const payload = (await response.json()) as {
+      days: { date: string; status: string }[];
+    };
+    expect(payload.days).toHaveLength(31);
+    expect(payload.days[0]?.date).toBe("2026-09-15");
+    expect(payload.days[30]).toMatchObject({ date: "2026-10-15", status: "open" });
+    expect(payload.days.some((day) => day.date === "2026-10-16")).toBe(false);
+
+    url.searchParams.set("dias", "32");
+    expect((await handleAvailability(url, ctx)).status).toBe(422);
+  });
+
   it("rechaza un rango mayor a 31 días", async () => {
     const url = new URL("https://vectorbikes.cl/api/disponibilidad?desde=2026-09-16&dias=40");
     const response = await handleAvailability(url, ctx);

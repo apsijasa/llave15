@@ -15,6 +15,11 @@ export default defineConfig({
     checkOrigin: false,
   },
   vite: {
+    // Evita solicitudes de CSS pequeño sin duplicar las hojas compartidas grandes.
+    build: {
+      assetsInlineLimit: (path, content) =>
+        path.endsWith(".css") ? content.byteLength < 6144 : undefined,
+    },
     plugins: [tailwindcss()],
   },
 });

@@ -4,8 +4,10 @@ import { hashPassword } from "../auth/admin-auth.ts";
 import type { SessionUser } from "../auth/admin-auth.ts";
 import { weekHoursSchema } from "../booking/config.ts";
 import { type AppDb, isUniqueViolation } from "../db/client.ts";
+import { branchProfiles } from "../db/schema-branch-profiles.ts";
 import { shops } from "../db/schema-shops.ts";
 import { branches, users } from "../db/schema.ts";
+import { branchProfileFromShop } from "./branch-profile.ts";
 import { copyCatalog } from "./catalog-copy.ts";
 import { slugSchema } from "./slugs.ts";
 
@@ -28,42 +30,52 @@ const optionalWebUrl = z.preprocess(
 const email = z.email("Ingresa un correo válido.").trim().toLowerCase();
 const int = (min: number, max: number) => z.coerce.number().int().min(min).max(max);
 
-/** Perfil y reservas del taller: lo comparten el alta (BG-42) y "Mi taller" (BG-44). */
-export const shopSettingsSchema = z
-  .object({
-    name: text(80),
-    legalName: optionalText(120),
-    rut: optionalText(20),
-    email,
-    notifyEmail: email,
-    phone: z
-      .string()
-      .trim()
-      .regex(/^\+569\d{8}$/, "Usa el formato +569XXXXXXXX."),
-    phoneDisplay: text(30),
-    streetAddress: text(120),
-    addressShort: text(80),
-    locality: text(60),
-    region: text(60),
-    mapsUrl: optionalUrl,
-    instagramUrl: optionalUrl,
-    websiteUrl: optionalWebUrl,
-    receptionHours: weekHoursSchema,
-    pickupHours: weekHoursSchema,
-    dailyCapacity: int(1, 20),
-    blockMinutes: z.coerce
-      .number()
-      .refine((value) => (BLOCK_MINUTES as readonly number[]).includes(value), "Elige un bloque."),
-    minNoticeMinutes: int(0, 10080),
-    horizonDays: int(1, 120),
-    pickupEnabled: z.boolean(),
-    pickupFeeClp: int(0, 1_000_000),
-    pickupComunas: z.array(z.string().trim().min(1).max(60)).max(20),
-  })
-  .refine((value) => !value.pickupEnabled || value.pickupComunas.length > 0, {
+const identityFields = {
+  name: text(80),
+  legalName: optionalText(120),
+  rut: optionalText(20),
+  instagramUrl: optionalUrl,
+  websiteUrl: optionalWebUrl,
+};
+const branchProfileFields = {
+  email,
+  notifyEmail: email,
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+569\d{8}$/, "Usa el formato +569XXXXXXXX."),
+  phoneDisplay: text(30),
+  streetAddress: text(120),
+  addressShort: text(80),
+  locality: text(60),
+  region: text(60),
+  mapsUrl: optionalUrl,
+  receptionHours: weekHoursSchema,
+  pickupHours: weekHoursSchema,
+  dailyCapacity: int(1, 20),
+  blockMinutes: z.coerce
+    .number()
+    .refine((value) => (BLOCK_MINUTES as readonly number[]).includes(value), "Elige un bloque."),
+  minNoticeMinutes: int(0, 10080),
+  horizonDays: int(1, 120),
+  pickupEnabled: z.boolean(),
+  pickupFeeClp: int(0, 1_000_000),
+  pickupComunas: z.array(z.string().trim().min(1).max(60)).max(20),
+};
+const requirePickupComunas = <T extends { pickupEnabled: boolean; pickupComunas: string[] }>(
+  schema: z.ZodType<T>,
+) =>
+  schema.refine((value) => !value.pickupEnabled || value.pickupComunas.length > 0, {
     message: "Indica al menos una comuna de retiro.",
     path: ["pickupComunas"],
   });
+
+/** Identidad compartida del taller y datos operativos independientes por sucursal. */
+export const shopIdentitySchema = z.object(identityFields);
+export const branchProfileSchema = requirePickupComunas(z.object(branchProfileFields));
+export const shopSettingsSchema = requirePickupComunas(
+  z.object({ ...identityFields, ...branchProfileFields }),
+);
 
 export const createShopSchema = z.intersection(
   shopSettingsSchema,
@@ -133,6 +145,38 @@ export function shopSettingsFromForm(form: FormData): Record<string, unknown> {
     pickupEnabled: form.get("pickupEnabled") === "on",
     pickupComunas: comunas,
   };
+}
+
+const IDENTITY_KEYS = ["name", "legalName", "rut", "instagramUrl", "websiteUrl"] as const;
+const BRANCH_PROFILE_KEYS = [
+  "email",
+  "notifyEmail",
+  "phone",
+  "phoneDisplay",
+  "streetAddress",
+  "addressShort",
+  "locality",
+  "region",
+  "mapsUrl",
+  "receptionHours",
+  "pickupHours",
+  "dailyCapacity",
+  "blockMinutes",
+  "minNoticeMinutes",
+  "horizonDays",
+  "pickupEnabled",
+  "pickupFeeClp",
+  "pickupComunas",
+] as const;
+
+export function shopIdentityFromForm(form: FormData): Record<string, unknown> {
+  const values = shopSettingsFromForm(form);
+  return Object.fromEntries(IDENTITY_KEYS.map((key) => [key, values[key]]));
+}
+
+export function branchProfileFromForm(form: FormData): Record<string, unknown> {
+  const values = shopSettingsFromForm(form);
+  return Object.fromEntries(BRANCH_PROFILE_KEYS.map((key) => [key, values[key]]));
 }
 
 export function createShopFromForm(form: FormData): Record<string, unknown> {
@@ -231,7 +275,7 @@ export async function createShop(
       const [shop] = await tx
         .insert(shops)
         .values({ ...settings, slug, codePrefix, status: "activo", createdAt: now, updatedAt: now })
-        .returning({ id: shops.id });
+        .returning();
       if (!shop) throw new Error("No se pudo crear el taller.");
       const [branch] = await tx
         .insert(branches)
@@ -244,6 +288,12 @@ export async function createShop(
         })
         .returning({ id: branches.id });
       if (!branch) throw new Error("No se pudo crear la sucursal.");
+      await tx.insert(branchProfiles).values({
+        branchId: branch.id,
+        ...branchProfileFromShop(shop),
+        createdAt: now,
+        updatedAt: now,
+      });
       await tx.insert(users).values({
         branchId: branch.id,
         email: ownerEmail,

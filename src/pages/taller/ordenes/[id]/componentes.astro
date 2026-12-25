@@ -20,7 +20,7 @@ import {
 } from "../../../../server/taller/components.ts";
 import { listItems } from "../../../../server/taller/items.ts";
 import { formatOrderNumber } from "../../../../server/taller/orders.ts";
-import { orderDetail } from "../../../../server/taller/status.ts";
+import { orderSummary } from "../../../../server/taller/status.ts";
 import { statusLabel } from "../../../../server/taller/rules.ts";
 
 export const prerender = false;
@@ -67,7 +67,7 @@ if (!id.success)
     status: 404,
     headers: { "cache-control": "no-store" },
   });
-const detail = await orderDetail(db, user, id.data);
+const detail = await orderSummary(db, user, id.data);
 if (!detail.ok) {
   if (detail.code === "forbidden") return forbiddenResponse();
   return new Response("Orden no encontrada.", {
@@ -77,8 +77,11 @@ if (!detail.ok) {
 }
 const { order, bike } = detail;
 const PATH = Astro.url.pathname;
-const components = await listComponentsOfBike(db, user, bike.id);
-const parts = (await listItems(db, user, order.id)).filter((item) => item.kind === "repuesto");
+const [components, items] = await Promise.all([
+  listComponentsOfBike(db, user, bike.id),
+  listItems(db, user, order.id),
+]);
+const parts = items.filter((item) => item.kind === "repuesto");
 if (parsedInput?.success) {
   const input = parsedInput.data;
   const { action, ...fields } = input;

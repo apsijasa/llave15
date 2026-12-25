@@ -83,9 +83,24 @@ async function seedUsers(sql: Sql): Promise<boolean> {
   const ownerHash = await hashPassword(USERS.owner.password);
   const mechanicHash = await hashPassword(USERS.mechanic.password);
   const shopId = await seedShop(sql);
+  const p = VECTOR_BIKES_PROFILE;
   await sql`
     insert into branches (id, shop_id, name, next_order_number)
     values (${SEED.branchId}, ${shopId}, 'Vitacura', 1)
+  `;
+  await sql`
+    insert into branch_profiles (
+      branch_id, email, notify_email, phone, phone_display, street_address,
+      address_short, locality, region, maps_url, reception_hours, pickup_hours,
+      daily_capacity, block_minutes, min_notice_minutes, horizon_days,
+      pickup_enabled, pickup_fee_clp, pickup_comunas
+    ) values (
+      ${SEED.branchId}, ${p.email}, ${p.notifyEmail}, ${p.phone}, ${p.phoneDisplay},
+      ${p.streetAddress}, ${p.addressShort}, ${p.locality}, ${p.region}, ${p.mapsUrl},
+      ${sql.json(p.receptionHours)}, ${sql.json(p.pickupHours)}, ${p.dailyCapacity},
+      ${p.blockMinutes}, ${p.minNoticeMinutes}, ${p.horizonDays}, ${p.pickupEnabled},
+      ${p.pickupFeeClp}, ${sql.array([...p.pickupComunas])}
+    )
   `;
   await sql`
     insert into users (id, branch_id, email, password_hash, name, role) values
@@ -129,6 +144,20 @@ async function seedDemoShop(sql: Sql): Promise<void> {
   await sql`
     insert into branches (id, shop_id, name, next_order_number)
     values (${SEED.demoBranchId}, ${SEED.demoShopId}, 'Ñuñoa', 1)
+  `;
+  await sql`
+    insert into branch_profiles (
+      branch_id, email, notify_email, phone, phone_display, street_address,
+      address_short, locality, region, maps_url, reception_hours, pickup_hours,
+      daily_capacity, block_minutes, min_notice_minutes, horizon_days,
+      pickup_enabled, pickup_fee_clp, pickup_comunas
+    ) values (
+      ${SEED.demoBranchId}, 'hola@tallerdemo.cl', 'avisos@tallerdemo.cl',
+      '+56911112222', '+56 9 1111 2222', 'Avenida Irarrázaval 1000',
+      'Av. Irarrázaval 1000, Ñuñoa', 'Ñuñoa', 'Región Metropolitana', null,
+      ${sql.json(DEMO_HOURS)}, ${sql.json(DEMO_HOURS)}, 2, 60, 60, 14, true, 9000,
+      ${sql.array(["Ñuñoa", "Providencia"])}
+    )
   `;
 }
 

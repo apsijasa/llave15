@@ -11,8 +11,12 @@ describe("isla de reserva construida", () => {
   });
 
   it("emite el formulario completo sin JavaScript", () => {
-    for (const id of ["f-nombre", "f-tel", "f-mail", "f-bici", "f-desc", "f-comuna", "f-dir"]) {
+    for (const id of ["f-nombre", "f-tel", "f-mail", "f-bici", "f-desc"]) {
       expect(html).toContain(`for="${id}"`);
+    }
+    // Comuna y dirección se montan solo al elegir retiro (tests/unit/island-shop.test.ts).
+    for (const id of ["f-comuna", "f-dir"]) {
+      expect(html).not.toContain(`for="${id}"`);
     }
     expect(html).toContain('id="f-ok"');
   });
