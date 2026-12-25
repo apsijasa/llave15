@@ -31,7 +31,7 @@ const customers = await listCustomers(db, user);
     <PageHeader title="Clientes">
       <a slot="actions" class="btn" href={`${PATH}/nuevo`}>Nuevo cliente</a>
     </PageHeader>
-    <Card><form method="get" action="/taller/buscar">
+    <Card><form class="inline-form" method="get" action="/taller/buscar">
       <div class="fields">
         <div class="field">
           <label for="customer-search">Buscar cliente</label>

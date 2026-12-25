@@ -616,6 +616,28 @@ p {
     grid-template-columns: 1fr;
   }
 }
+form > .field + .btn,
+form > .fields + .btn,
+fieldset > .fields + .btn,
+form > .field + .options,
+form > .fields + .options {
+  margin-top: 16px;
+}
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+.inline-form > .field,
+.inline-form > .fields {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.inline-form > .btn {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
 .field {
   display: grid;
   gap: 6px;
