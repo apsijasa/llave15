@@ -14,7 +14,7 @@ const LEGACY_LAST_MIGRATION = "0038_peaceful_living_tribunal";
  * Migraciones posteriores, solo aditivas, que agregan columnas a `shops`: Drizzle inserta todas
  * las columnas del esquema al sembrar el taller, así que la base heredada también las necesita.
  */
-const LATER_SHOP_COLUMNS = ["0044_dizzy_tusk"] as const;
+const LATER_SHOP_COLUMNS = ["0044_dizzy_tusk", "0054_charming_goblin_queen"] as const;
 
 /**
  * Filas heredadas sin taller o sin sucursal. Solo caben en la base de `createLegacyTestDb()`:

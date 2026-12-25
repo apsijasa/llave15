@@ -82,8 +82,9 @@ export async function createBranch(
       .returning({ id: branches.id });
     if (!branch) throw new Error("No se pudo crear la sucursal.");
     await tx.insert(branchProfiles).values({
-      branchId: branch.id,
       ...settings,
+      // Después de `settings`: el perfil copiado trae el `branchId` de la sucursal de origen.
+      branchId: branch.id,
       createdAt: now,
       updatedAt: now,
     });
