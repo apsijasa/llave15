@@ -23,6 +23,7 @@ Sistema multi-taller para talleres de bicicletas (antes, el sistema de Vector Bi
 | Migración de datos del primer taller (desde BG-05) | `pnpm bg:backfill [--dry-run] [--logo <ruta>]` (sale 0/1/2) |
 | Salud de la plataforma (desde BG-39) | `pnpm bg:check` (sale 0 sano, 1 cruce de sucursal, 2 sin conexión) |
 | Marca de administrador de plataforma (desde BG-45) | `pnpm platform:admin <correo> [--off]` |
+| Taller demo para clientes potenciales | `pnpm demo:seed` (crea `/taller-demo` con datos ficticios y la cuenta `demo@llave15.cl`; repetirlo no cambia nada; sale 0/2) |
 | Clave del dueño | `ADMIN_EMAIL=… ADMIN_PASSWORD=… pnpm admin:set-password` (escribe en `users`, rol dueño) |
 | Recordatorios (respaldo manual) | `pnpm reminders:send` |
 | Inventario inicial · salud de la fase 2 | `pnpm inventory:import <archivo.csv> <correo> [--dry-run]` (CSV fuera del repo) · `pnpm f2:check` (salen 0/1/2) |
