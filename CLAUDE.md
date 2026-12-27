@@ -158,7 +158,7 @@ Astro 7 (output server, @astrojs/node standalone) · TypeScript 6 · Preact (isl
 | `AI_PROVIDER` (`none`/`anthropic`, opcional), `ANTHROPIC_API_KEY` (solo con `anthropic`), `AI_MODEL` (opcional, `claude-opus-5-5`) | BT-17 | `src/lib/env.ts` (`getAiEnv`), `src/server/library/ai-provider.ts`, `src/server/taller/invoice-extract.ts` |
 | `APP_URL` (opcional; vacío = `PUBLIC_SITE_URL`) | BG-34 | cookie, CSRF y enlaces del sistema |
 | `TRACKING_TOKEN_SECRET` (≥ 32, opcional; vacío = `CANCEL_TOKEN_SECRET`) | BG-35 | `src/server/taller/tracking.ts` |
-| `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` (≥ 16; solo con el webhook) · `AGENT_PROVIDER` (`none`/`openai`, opcional), `OPENAI_API_KEY` (solo con `openai`), `AGENT_MODEL` (opcional) | W-01 | `src/lib/env.ts` (`getWhatsAppInboundEnv`, `getWhatsAppSendEnv`, `getAgentEnv`), `src/server/whatsapp/webhook.ts`, `src/server/agent/openai-client.ts` |
+| `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` (≥ 16; solo con el webhook) · `WHATSAPP_AGENT_{ENABLED,ACCESS_TOKEN,PHONE_NUMBER_ID,GRAPH_VERSION,APP_SECRET,VERIFY_TOKEN}` (opcionales: número y app propios del agente; vacías = usa `WHATSAPP_*`) · `AGENT_PROVIDER` (`none`/`openai`, opcional), `OPENAI_API_KEY` (solo con `openai`), `AGENT_MODEL` (opcional) | W-01 | `src/lib/env.ts` (`getWhatsAppInboundEnv`, `getWhatsAppSendEnv`, `getAgentEnv`), `src/server/whatsapp/webhook.ts`, `src/server/agent/openai-client.ts` |
 
 `.env.example` se commitea y se mantiene al día. En Replit, los valores reales van en *Secrets*.
 
