@@ -91,4 +91,30 @@ describe("entorno del agente de WhatsApp", () => {
       }),
     ).toThrow(/WHATSAPP_PHONE_NUMBER_ID/);
   });
+  it("WHATSAPP_AGENT_* separa el número del agente y cae a WHATSAPP_* si falta", () => {
+    const shared = {
+      WHATSAPP_ENABLED: "true",
+      WHATSAPP_ACCESS_TOKEN: "token-clientes",
+      WHATSAPP_PHONE_NUMBER_ID: "111",
+      WHATSAPP_APP_SECRET: "a".repeat(16),
+      WHATSAPP_VERIFY_TOKEN: "b".repeat(16),
+    };
+    expect(getWhatsAppSendEnv(shared).phoneNumberId).toBe("111");
+    const own = {
+      ...shared,
+      WHATSAPP_AGENT_ACCESS_TOKEN: "token-llave15",
+      WHATSAPP_AGENT_PHONE_NUMBER_ID: "222",
+      WHATSAPP_AGENT_APP_SECRET: "c".repeat(16),
+      WHATSAPP_AGENT_VERIFY_TOKEN: "",
+    };
+    expect(getWhatsAppSendEnv(own)).toMatchObject({
+      accessToken: "token-llave15",
+      phoneNumberId: "222",
+    });
+    expect(getWhatsAppInboundEnv(own)).toEqual({
+      appSecret: "c".repeat(16),
+      verifyToken: "b".repeat(16),
+    });
+    expect(getWhatsAppSendEnv({ ...own, WHATSAPP_AGENT_ENABLED: "false" }).enabled).toBe(false);
+  });
 });

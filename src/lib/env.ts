@@ -301,11 +301,24 @@ export function getAiEnv(source: EnvSource = process.env): AiEnv {
   });
 }
 
+/**
+ * El agente puede tener su propio número y su propia app de Meta (perfil de Llave 15), separados
+ * de los avisos a clientes: `WHATSAPP_AGENT_*` manda; si falta (o está vacía), rige `WHATSAPP_*`.
+ */
+function agentOrShared(source: EnvSource, agentKey: string, sharedKey: string): string | undefined {
+  const own = source[agentKey];
+  return own !== undefined && own !== "" ? own : source[sharedKey];
+}
+
 /** Webhook de Meta (W-01): lanza `EnvError` si falta el App Secret o el token de verificación. */
 export function getWhatsAppInboundEnv(source: EnvSource = process.env): WhatsAppInboundEnv {
   const parsed = parseSource(whatsappInboundSchema, {
-    WHATSAPP_APP_SECRET: source.WHATSAPP_APP_SECRET,
-    WHATSAPP_VERIFY_TOKEN: source.WHATSAPP_VERIFY_TOKEN,
+    WHATSAPP_APP_SECRET: agentOrShared(source, "WHATSAPP_AGENT_APP_SECRET", "WHATSAPP_APP_SECRET"),
+    WHATSAPP_VERIFY_TOKEN: agentOrShared(
+      source,
+      "WHATSAPP_AGENT_VERIFY_TOKEN",
+      "WHATSAPP_VERIFY_TOKEN",
+    ),
   });
   return { appSecret: parsed.WHATSAPP_APP_SECRET, verifyToken: parsed.WHATSAPP_VERIFY_TOKEN };
 }
@@ -313,10 +326,22 @@ export function getWhatsAppInboundEnv(source: EnvSource = process.env): WhatsApp
 /** Envío de texto libre (W-01); deshabilitado, las demás variables pueden faltar. */
 export function getWhatsAppSendEnv(source: EnvSource = process.env): WhatsAppSendEnv {
   const parsed = parseSource(whatsappSendSchema, {
-    WHATSAPP_ENABLED: source.WHATSAPP_ENABLED,
-    WHATSAPP_ACCESS_TOKEN: source.WHATSAPP_ACCESS_TOKEN,
-    WHATSAPP_PHONE_NUMBER_ID: source.WHATSAPP_PHONE_NUMBER_ID,
-    WHATSAPP_GRAPH_VERSION: source.WHATSAPP_GRAPH_VERSION,
+    WHATSAPP_ENABLED: agentOrShared(source, "WHATSAPP_AGENT_ENABLED", "WHATSAPP_ENABLED"),
+    WHATSAPP_ACCESS_TOKEN: agentOrShared(
+      source,
+      "WHATSAPP_AGENT_ACCESS_TOKEN",
+      "WHATSAPP_ACCESS_TOKEN",
+    ),
+    WHATSAPP_PHONE_NUMBER_ID: agentOrShared(
+      source,
+      "WHATSAPP_AGENT_PHONE_NUMBER_ID",
+      "WHATSAPP_PHONE_NUMBER_ID",
+    ),
+    WHATSAPP_GRAPH_VERSION: agentOrShared(
+      source,
+      "WHATSAPP_AGENT_GRAPH_VERSION",
+      "WHATSAPP_GRAPH_VERSION",
+    ),
   });
   return {
     enabled: parsed.WHATSAPP_ENABLED === "true",
