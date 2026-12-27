@@ -118,22 +118,22 @@ export const VECTOR_BIKES_SITE = {
     {
       "@type": "OpeningHoursSpecification",
       dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-      opens: "15:00",
+      opens: "10:00",
       closes: "20:00",
     },
     {
       "@type": "OpeningHoursSpecification",
       dayOfWeek: ["Saturday"],
       opens: "10:00",
-      closes: "14:00",
+      closes: "13:00",
     },
   ],
   receptionHours: {
-    weekdays: { from: 15 * 60, to: 20 * 60, range: "15:00 – 20:00" },
-    saturday: { from: 10 * 60, to: 14 * 60, range: "10:00 – 14:00" },
+    weekdays: { from: 10 * 60, to: 20 * 60, range: "10:00 – 20:00" },
+    saturday: { from: 10 * 60, to: 13 * 60, range: "10:00 – 13:00" },
   },
   bookingDescription:
-    "Recibimos bicicletas de lunes a viernes de 15:00 a 20:00 y los sábados de 10:00 a 14:00. El retiro a domicilio parte a las 09:00 de lunes a viernes. Puedes reservar desde dos horas antes y hasta 30 días adelante.",
+    "Recibimos bicicletas de lunes a viernes de 10:00 a 20:00 y los sábados de 10:00 a 13:00. El retiro a domicilio parte a las 09:00 de lunes a viernes. Puedes reservar desde dos horas antes y hasta 30 días adelante.",
   blockDescription:
     "Bloques de 30 minutos. Nos cuentas qué le pasa a tu bici o qué quieres hacerle.",
   pickupDuration: "Ocupa 1 hora de agenda (2 bloques)",
