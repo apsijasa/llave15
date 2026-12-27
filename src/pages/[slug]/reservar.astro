@@ -63,7 +63,7 @@ const canonical = new URL(`/${scope.slug}/reservar`, getAppEnv().APP_URL).href;
       {needsChoice ? (
         <div class="stack">
           <p>¿En qué sucursal quieres reservar?</p>
-          <ul>
+          <ul class="branch-choice" style="list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:16px">
             {branchList.map((branch) => (
               <li>
                 <a class="btn" href={`/${scope.slug}/reservar?sucursal=${branch.id}`}>{branch.name}</a>
