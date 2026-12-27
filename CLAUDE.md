@@ -153,6 +153,7 @@ Astro 7 (output server, @astrojs/node standalone) · TypeScript 6 · Preact (isl
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | solo el script | `admin-set-password.ts` |
 | `WHATSAPP_*` (opcionales) · `CRON_SECRET` (≥ 32, opcional) | existentes | `src/server/whatsapp/**` · `src/server/whatsapp/cron.ts` |
 | `TASKS_SECRET` (≥ 32) | F1-01 | `src/server/api/task-handlers.ts` (`/api/tareas/*`) |
+| `AGENTE_RESERVAS_SECRET` (≥ 32), `AGENTE_RESERVAS_TALLER` (slug), `AGENTE_RESERVAS_DESDE` (opcional, `Sucursal:AAAA-MM-DD,…`) | reservas del agente | `src/lib/env.ts` (`getAgentBookingEnv`), `src/server/api/agent-booking.ts` (`POST /api/agente/reservas`) |
 | `E2E_DATABASE_URL` (opcional; por defecto `…/vector_bikes_e2e`) | F1-06 | `e2e/**`, `playwright.config.ts` |
 | `STORAGE_DRIVER` (`local`/`replit`), `STORAGE_LOCAL_DIR`, `STORAGE_BUCKET_ID` | F1-08 | `src/server/storage/storage.ts` |
 | `AI_PROVIDER` (`none`/`anthropic`, opcional), `ANTHROPIC_API_KEY` (solo con `anthropic`), `AI_MODEL` (opcional, `claude-opus-5-5`) | BT-17 | `src/lib/env.ts` (`getAiEnv`), `src/server/library/ai-provider.ts`, `src/server/taller/invoice-extract.ts` |

@@ -128,7 +128,7 @@ export function normalizePhone(raw: string): string | null {
   return null;
 }
 
-function fieldsOf(error: z.ZodError): Record<string, string> {
+export function fieldsOf(error: z.ZodError): Record<string, string> {
   const fields: Record<string, string> = {};
   for (const issue of error.issues) {
     const key = String(issue.path[0] ?? "formulario");
@@ -179,7 +179,7 @@ const bookingFields = z.strictObject({
   turnstile_token: z.string().optional(),
 });
 
-function bookingSchemaFor(config: BookingConfig) {
+export function bookingSchemaFor(config: BookingConfig) {
   const comunas = config.pickupComunas;
   const options =
     comunas.length > 1
@@ -302,7 +302,7 @@ export async function recordAttempt(ctx: HandlerContext, branchId?: string): Pro
   }
 }
 
-function localHhmm(instant: Date): string {
+export function localHhmm(instant: Date): string {
   return DateTime.fromJSDate(instant).setZone(TIMEZONE).toFormat("HH:mm");
 }
 
