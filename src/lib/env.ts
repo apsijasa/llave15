@@ -29,9 +29,14 @@ const cancelSchema = z.object({ CANCEL_TOKEN_SECRET: secret });
 const turnstileSchema = z.object({ TURNSTILE_SECRET_KEY: required });
 const hashSchema = z.object({ SESSION_SECRET: secret });
 const tasksSchema = z.object({ TASKS_SECRET: secret });
+const absentIfEmpty = (value: unknown) => (value === "" ? undefined : value);
+const agentBookingSchema = z.object({
+  AGENTE_RESERVAS_SECRET: secret,
+  AGENTE_RESERVAS_TALLER: required,
+  AGENTE_RESERVAS_DESDE: z.preprocess(absentIfEmpty, z.string().optional()),
+});
 const cronSchema = z.object({ CRON_SECRET: z.string().optional() });
 const siteSchema = z.object({ PUBLIC_SITE_URL: z.url() });
-const absentIfEmpty = (value: unknown) => (value === "" ? undefined : value);
 const trackingSchema = z.object({
   TRACKING_TOKEN_SECRET: z.preprocess(absentIfEmpty, secret.optional()),
 });
@@ -277,6 +282,10 @@ export function getWhatsAppEnv(source: EnvSource = process.env) {
 
 export function getTasksEnv(source: EnvSource = process.env) {
   return parseSource(tasksSchema, source);
+}
+
+export function getAgentBookingEnv(source: EnvSource = process.env) {
+  return parseSource(agentBookingSchema, source);
 }
 
 export function getCronEnv(source: EnvSource = process.env) {

@@ -11,7 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { branches, createdAt, instant, updatedAt, users } from "./schema.ts";
+import { bookings, branches, createdAt, instant, updatedAt, users } from "./schema.ts";
 
 /**
  * Agente operador de WhatsApp para el personal (BG-D62, serie W). Archivo dieciocho de la cadena;
@@ -131,3 +131,23 @@ export const agentPendingActions = pgTable(
 );
 
 export const agentTables = [agentPhones, agentMessages, agentPendingActions] as const;
+
+/**
+ * Claves de idempotencia del agente de reservas (`POST /api/agente/reservas`). Guarda solo el hash
+ * de la `Idempotency-Key`; repetirla devuelve la reserva ya creada sin otro correo.
+ */
+export const agentBookingKeys = pgTable(
+  "agent_booking_keys",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    branchId: uuid("branch_id")
+      .notNull()
+      .references(() => branches.id, { onDelete: "restrict" }),
+    keyHash: text("key_hash").notNull(),
+    bookingId: uuid("booking_id")
+      .notNull()
+      .references(() => bookings.id, { onDelete: "restrict" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("uq_agent_booking_keys_hash").on(t.branchId, t.keyHash)],
+);
