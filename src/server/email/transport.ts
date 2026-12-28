@@ -64,10 +64,22 @@ function consoleTransport(env: EmailEnv): EmailTransport {
   };
 }
 
+/** Dominios reservados para ejemplos (RFC 2606): no existen y Resend los rechaza con 422. */
+const RESERVED_DOMAIN =
+  /@(?:[^@]+\.)?(?:example\.(?:com|net|org)|example|test|invalid|localhost)>?$/i;
+
+export function isReservedRecipient(to: string): boolean {
+  return RESERVED_DOMAIN.test(to.trim());
+}
+
 function resendTransport(env: EmailEnv): EmailTransport {
   const client = new Resend(env.RESEND_API_KEY);
   return {
     send: async (message) => {
+      if (isReservedRecipient(message.to)) {
+        log.info("email.skipped_reserved_domain");
+        return;
+      }
       const { error } = await client.emails.send(toResendPayload(message, env));
       if (error) {
         throw new Error(`Resend rechazó el correo: ${error.message}`);
