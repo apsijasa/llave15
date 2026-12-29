@@ -263,6 +263,36 @@
 .s-card p {
   color: var(--ink-2);
 }
+.s-card h3 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+}
+@media (min-width: 601px) {
+  .s-grid.s-grid--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.l15 .l15-site .s-card h2 {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+}
+.s-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.s-more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+}
 .s-step-num {
   display: inline-flex;
   width: 36px;

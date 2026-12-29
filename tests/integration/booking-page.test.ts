@@ -209,6 +209,25 @@ describe("páginas públicas de reserva y privacidad por taller", () => {
     expect(await response.text()).not.toContain('name="robots"');
   });
 
+  it("un taller de ejemplo (correo en dominio reservado) no se ofrece a los buscadores", async () => {
+    await test.db.update(branchProfiles).set({ email: "contacto@example.com" });
+    const html = await (await render("reservar", "taller-demo")).text();
+    expect(html).toContain('<meta name="robots" content="noindex">');
+    expect(html).not.toContain('rel="canonical"');
+  });
+
+  it("el pie de una página indexable enlaza a llave15.cl", async () => {
+    vi.stubEnv("APP_URL", "https://llave15.cl");
+    try {
+      const html = await (await render("reservar", "taller-demo")).text();
+      expect(html).toMatch(
+        /<a href="https:\/\/llave15\.cl\/"[^>]*>Taller Demo · Gestionado con Llave 15<\/a>/,
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("declara su canonical en el dominio de Llave 15, sin barra ni parámetros", async () => {
     vi.stubEnv("APP_URL", "https://llave15.cl");
     try {

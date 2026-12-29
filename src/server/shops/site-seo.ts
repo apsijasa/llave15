@@ -1,4 +1,5 @@
 import { getHostEnv } from "../../lib/env.ts";
+import { FEATURE_PATHS } from "../../lib/platform-features.ts";
 import { isPlatformHost } from "./host.ts";
 
 /**
@@ -33,6 +34,8 @@ const PLATFORM_PAGES = [
   "/en",
   "/en/demo",
   "/en/privacy-notice",
+  ...FEATURE_PATHS.es,
+  ...FEATURE_PATHS.en,
 ] as const;
 
 const XML_HEADER = '<?xml version="1.0" encoding="UTF-8"?>';
