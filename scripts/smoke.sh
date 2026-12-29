@@ -3,6 +3,7 @@
 set -eu
 PORT="${SMOKE_PORT:-4399}"
 BASE="http://127.0.0.1:$PORT"
+TALLER="${SMOKE_TALLER:-vector-bikes}"
 HOST=127.0.0.1 PORT="$PORT" node --env-file-if-exists=.env dist/server/entry.mjs >.smoke.log 2>&1 &
 PID=$!
 trap 'kill "$PID" 2>/dev/null || true' EXIT
@@ -21,7 +22,7 @@ echo "$HEALTH" | grep -q '"db":true'
 code() { curl -s -o /dev/null -w '%{http_code}' "$BASE$1"; }
 TODAY="$(node -e 'console.log(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Santiago"}).format(new Date()))')"
 test "$(code /)" = 200
-test "$(code "/api/disponibilidad?desde=$TODAY&dias=1&modo=taller")" = 200
+test "$(code "/api/disponibilidad?desde=$TODAY&dias=1&modo=taller&taller=$TALLER")" = 200
 test "$(code /no-existe)" = 404
 test "$(code /admin)" = 303
 test "$(code '/reservas/cancelar?token=no-existe')" = 404
