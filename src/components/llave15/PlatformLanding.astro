@@ -1,4 +1,5 @@
 ---
+import { FEATURE_PATHS } from "../../lib/platform-features.ts";
 import type { PlatformSiteContent } from "../../lib/platform-site.ts";
 
 /** Landing de Llave 15 en `llave15.cl/` y `/en`: el producto, sin datos de ningún taller. */
@@ -7,6 +8,7 @@ interface Props {
 }
 
 const { content: site } = Astro.props;
+const featurePaths = site.htmlLang === "en" ? FEATURE_PATHS.en : FEATURE_PATHS.es;
 const anchors = site.nav.map((item) => item.href.split("#")[1]);
 ---
 
@@ -54,9 +56,9 @@ const anchors = site.nav.map((item) => item.href.split("#")[1]);
       </div>
       <ul class="s-grid">
         {
-          site.features.map((feature) => (
+          site.features.map((feature, index) => (
             <li class="s-card">
-              <h3>{feature.title}</h3>
+              <h3><a href={featurePaths[index]}>{feature.title}</a></h3>
               <p>{feature.body}</p>
             </li>
           ))

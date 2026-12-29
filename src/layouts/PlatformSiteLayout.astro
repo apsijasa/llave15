@@ -19,6 +19,8 @@ interface Props {
   content?: PlatformSiteContent;
   /** En `/demo` el botón de la cabecera no repite la acción de la página. */
   showDemoButton?: boolean;
+  /** Misma página en el otro idioma, para las que no están en `content.paths`. */
+  otherPath?: string;
 }
 
 const {
@@ -34,17 +36,19 @@ const page =
   (Object.keys(content.paths) as (keyof typeof content.paths)[]).find(
     (key) => content.paths[key] === path,
   ) ?? "home";
-const otherPath = other.paths[page];
+const otherPath = Astro.props.otherPath ?? other.paths[page];
+const spanishPath = content === PLATFORM_SITE ? path : otherPath;
 const absolute = (value: string) => new URL(value, getAppEnv().APP_URL).href;
 const canonical = absolute(path);
 const alternates = [
   { lang: content.htmlLang, href: canonical },
   { lang: other.htmlLang, href: absolute(otherPath) },
-  { lang: "x-default", href: absolute(PLATFORM_SITE.paths[page]) },
+  { lang: "x-default", href: absolute(spanishPath) },
 ];
 const ogImage = new URL("/brand/llave15-og.png", getAppEnv().APP_URL).href;
 const year = new Date().getFullYear();
-const jsonLd = page === "home" && !noindex ? platformJsonLd(content, getAppEnv().APP_URL) : null;
+const jsonLd =
+  path === content.paths.home && !noindex ? platformJsonLd(content, getAppEnv().APP_URL) : null;
 ---
 
 <AppLayout

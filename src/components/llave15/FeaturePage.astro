@@ -1,0 +1,55 @@
+---
+import { FEATURE_PATHS, PLATFORM_FEATURES, type FeaturePage } from "../../lib/platform-features.ts";
+import { PLATFORM_FEATURES_EN } from "../../lib/platform-features-en.ts";
+import type { PlatformSiteContent } from "../../lib/platform-site.ts";
+
+/** Una función de Llave 15 en su propia página, con enlaces a las demás. */
+interface Props {
+  content: PlatformSiteContent;
+  feature: FeaturePage;
+}
+
+const { content: site, feature } = Astro.props;
+const english = site.htmlLang === "en";
+const all = english ? PLATFORM_FEATURES_EN : PLATFORM_FEATURES;
+const paths = english ? FEATURE_PATHS.en : FEATURE_PATHS.es;
+const others = all.map((item, index) => ({ name: item.name, href: paths[index], slug: item.slug }));
+---
+
+  <section class="s-band" aria-labelledby="funcion">
+    <div class="wrap s-hero-copy">
+      <p class="s-eyebrow">{site.sections.features.eyebrow}</p>
+      <h1 id="funcion">{feature.heading}</h1>
+      <p class="s-lead">{feature.lead}</p>
+      <div class="s-cta">
+        <a class="btn" href={site.paths.demo}>{site.chrome.requestDemo}</a>
+      </div>
+      {english && <p class="s-muted">The application itself is currently in Spanish.</p>}
+    </div>
+  </section>
+
+  <section class="s-band s-band--surface">
+    <div class="wrap">
+      <ul class="s-grid s-grid--two">
+        {
+          feature.sections.map((section) => (
+            <li class="s-card">
+              <h2>{section.title}</h2>
+              <p>{section.body}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="s-band" aria-labelledby="otras-titulo">
+    <div class="wrap">
+      <div class="s-head-block">
+        <h2 id="otras-titulo">{english ? "Other features" : "Otras funciones"}</h2>
+      </div>
+      <ul class="s-more">
+        {others.filter((item) => item.slug !== feature.slug).map((item) => <li><a href={item.href}>{item.name}</a></li>)}
+      </ul>
+    </div>
+  </section>
