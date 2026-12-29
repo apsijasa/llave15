@@ -6,10 +6,11 @@ export const PLATFORM_SITE_EN: PlatformSiteContent = {
   ogLocale: "en_US",
   paths: { home: "/en", demo: "/en/demo", privacy: "/en/privacy-notice" },
   otherLang: { label: "Español", lang: "es" },
-  title: "Llave 15 — Management software for bike shops",
+  title: "Bike shop management software — Llave 15",
   description:
     "Online booking, tablet check-in, work orders, customer approval, inventory and cash register for bike shops.",
   descriptor: "Management software for bike shops",
+  heading: "Bike shop management software, made in Chile",
   tagline: "Every bike, from drop-off to pickup.",
   lead: "Llave 15 brings together your schedule, work orders, bike records and inventory, so your shop knows where every job stands and what needs to happen next.",
   nav: [

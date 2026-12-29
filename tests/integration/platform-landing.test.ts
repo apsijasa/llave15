@@ -43,7 +43,7 @@ describe("portada por dominio", () => {
     expect(html).toContain('href="/admin/login"');
     expect(html).toContain('href="/demo"');
     expect(html).toContain('class="l15"');
-    expect(html).not.toContain("application/ld+json");
+    expect(html).toContain('"@type":"SoftwareApplication"');
     expect(html).not.toContain("Vector Bikes");
     expect(html).toContain("Datos de ejemplo.");
   });

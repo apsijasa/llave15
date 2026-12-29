@@ -106,7 +106,7 @@ Astro 7 (output server, @astrojs/node standalone) · TypeScript 6 · Preact (isl
 7. Archivos < 400 líneas, funciones < 50 líneas. **Única excepción: `src/styles/global.css`** — es el diseño aprobado portado desde `docs/design-preview.html` y partirlo fragmentaría el sistema visual (los tokens viven en `tokens.css` desde BG-22).
 8. Textos para el usuario en español de Chile; identificadores en inglés.
 9. Todo elemento no-void cerrado en `.astro` (Astro 7 falla si no).
-10. `set:html` solo para el JSON-LD de `Base.astro`.
+10. `set:html` solo para el JSON-LD de `Base.astro` y de `PlatformSiteLayout.astro`.
 11. En `/taller` y `/admin`, cada página y endpoint: sesión (`requireAdmin`) → permiso (`can`) → zod → `src/server/taller/**`. En `/plataforma`: sesión → `isPlatformAdmin` → zod → `src/server/shops/**`. El permiso se decide en el servidor; un botón oculto no es un permiso.
 12. Primero se sube el objeto al almacenamiento, después se escribe la fila; si la fila falla, se borra el objeto.
 13. Un error descubierto dentro de una transacción después de escribir se lanza (error centinela) y se traduce a `{ ok: false, code }` afuera: devolverlo no revierte.
