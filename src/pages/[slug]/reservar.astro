@@ -4,6 +4,7 @@ import type { IslandShop } from "../../components/islands/booking-state.ts";
 import PublicLayout from "../../layouts/PublicLayout.astro";
 import { getAppEnv } from "../../lib/env.ts";
 import { getDb } from "../../server/db/client.ts";
+import { isReservedRecipient } from "../../server/email/transport.ts";
 import { profileForBranch, shopIdentityBySlug } from "../../server/shops/profile.ts";
 import { branchesOfShopBySlug, scopeBySlug } from "../../server/shops/scope.ts";
 
@@ -43,6 +44,8 @@ const shop: IslandShop = {
       }
     : {}),
 };
+// Un taller de ejemplo (correo en un dominio reservado) no se ofrece a los buscadores.
+const sample = isReservedRecipient(profile.email ?? "");
 // Indexable (BG-31): la barra final y los parámetros de campaña apuntan a esta URL.
 const canonical = new URL(`/${scope.slug}/reservar`, getAppEnv().APP_URL).href;
 ---
@@ -51,7 +54,7 @@ const canonical = new URL(`/${scope.slug}/reservar`, getAppEnv().APP_URL).href;
   profile={profile}
   title={`Reservar — ${profile.name}`}
   description={`Reserva tu hora para la bicicleta en ${profile.name}.`}
-  noindex={false}
+  noindex={sample}
   canonical={canonical}
 >
   <section class="section">

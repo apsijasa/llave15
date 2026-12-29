@@ -1,4 +1,5 @@
 ---
+import { getAppEnv } from "../lib/env.ts";
 import { PLATFORM } from "../lib/platform.ts";
 import AppLayout from "./AppLayout.astro";
 
@@ -23,6 +24,9 @@ const { title, description, noindex = true, canonical, profile } = Astro.props;
 const brand = profile.logoPath
   ? { kind: "logo" as const, src: profile.logoPath }
   : { kind: "name" as const };
+const signature = `${profile.name} · ${PLATFORM.footerLine}`;
+// Solo las páginas indexables enlazan a llave15.cl: las de token no salen a ningún otro sitio.
+const platformUrl = noindex ? null : new URL("/", getAppEnv().APP_URL).href;
 ---
 
 <AppLayout title={title} description={description} noindex={noindex} canonical={canonical}>
@@ -55,7 +59,7 @@ const brand = profile.logoPath
       </p>
       <p class="public-signature">
         <img src="/brand/llave15-distintivo.svg" alt="" width="24" height="24" />
-        <span>{profile.name} · {PLATFORM.footerLine}</span>
+        {platformUrl ? <a href={platformUrl}>{signature}</a> : <span>{signature}</span>}
       </p>
     </div>
   </footer>

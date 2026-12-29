@@ -1,5 +1,6 @@
 ---
 import { getAppEnv } from "../lib/env.ts";
+import { platformJsonLd } from "../lib/platform-jsonld.ts";
 import { PLATFORM } from "../lib/platform.ts";
 import type { PlatformSiteContent } from "../lib/platform-site.ts";
 import { PLATFORM_SITE } from "../lib/platform-site.ts";
@@ -43,6 +44,7 @@ const alternates = [
 ];
 const ogImage = new URL("/brand/llave15-og.png", getAppEnv().APP_URL).href;
 const year = new Date().getFullYear();
+const jsonLd = page === "home" && !noindex ? platformJsonLd(content, getAppEnv().APP_URL) : null;
 ---
 
 <AppLayout
@@ -55,6 +57,7 @@ const year = new Date().getFullYear();
   ogLocale={content.ogLocale}
   alternates={alternates}
 >
+  {jsonLd && <script is:inline type="application/ld+json" set:html={jsonLd} />}
   <div class="l15-site">
     <a class="skip" href="#contenido">{content.chrome.skip}</a>
     <header class="s-head">
