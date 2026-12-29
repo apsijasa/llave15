@@ -1,6 +1,8 @@
 import { type EmailEnv, getEmailEnv } from "../../../lib/env.ts";
 import { errorMessage, log } from "../../../lib/log.ts";
 import { PLATFORM } from "../../../lib/platform.ts";
+import { PLATFORM_SITE_EN } from "../../../lib/platform-site-en.ts";
+import type { SiteLang } from "../../../lib/platform-site.ts";
 import type { AppDb } from "../../db/client.ts";
 import {
   DEMO_MECHANICS_LABELS,
@@ -13,7 +15,14 @@ import { type EmailTransport, createTransport } from "../transport.ts";
 
 type Row = readonly [label: string, value: string];
 
-function renderPlain(subject: string, heading: string, intro: string[], rows: Row[]) {
+function renderPlain(
+  subject: string,
+  heading: string,
+  intro: string[],
+  rows: Row[],
+  lang: SiteLang = "es",
+) {
+  const descriptor = lang === "en" ? PLATFORM_SITE_EN.descriptor : PLATFORM.descriptor;
   const paragraph = (text: string) =>
     `<p style="margin:0 0 12px;line-height:1.55">${escapeHtml(text)}</p>`;
   const table = rows
@@ -23,14 +32,14 @@ function renderPlain(subject: string, heading: string, intro: string[], rows: Ro
     )
     .join("");
   const html = [
-    '<!doctype html><html lang="es-CL"><body style="margin:0;background:#F5F4F1">',
+    `<!doctype html><html lang="${lang === "en" ? "en" : "es-CL"}"><body style="margin:0;background:#F5F4F1">`,
     '<div style="max-width:560px;margin:0 auto;padding:24px;font-family:Inter,Arial,sans-serif;color:#171C22">',
     `<h1 style="font-size:20px;line-height:28px;margin:0 0 16px">${escapeHtml(heading)}</h1>`,
     intro.map(paragraph).join(""),
     rows.length > 0
       ? `<table role="presentation" style="border-collapse:collapse;border-top:1px solid #D9D9D9;border-bottom:1px solid #D9D9D9;margin:16px 0;width:100%">${table}</table>`
       : "",
-    paragraph(`${PLATFORM.name} · ${PLATFORM.descriptor}`),
+    paragraph(`${PLATFORM.name} · ${descriptor}`),
     "</div></body></html>",
   ].join("");
   const text = [heading, "", ...intro, "", ...rows.map(([l, v]) => `${l}: ${v}`), "", PLATFORM.name]
@@ -59,32 +68,56 @@ function requestRows(request: DemoRequestRow): Row[] {
 }
 
 /** Aviso a los administradores de plataforma. */
-export function demoRequestAdminEmail(request: DemoRequestRow, appUrl: string): RenderedEmail {
+export function demoRequestAdminEmail(
+  request: DemoRequestRow,
+  appUrl: string,
+  lang: SiteLang = "es",
+): RenderedEmail {
   return renderPlain(
     `Solicitud de demo: ${request.shopName}`,
     "Nueva solicitud de demo",
     [
       `${request.name} pidió una demo de ${PLATFORM.name}. Respóndele directo a este correo.`,
       `Lista completa: ${new URL("/plataforma/solicitudes", appUrl).href}`,
+      ...(lang === "en" ? ["La envió desde el sitio en inglés: respóndele en inglés."] : []),
     ],
     requestRows(request),
   );
 }
 
 /** Acuse para quien pidió la demo. */
-export function demoRequestAckEmail(request: DemoRequestRow): RenderedEmail {
+export function demoRequestAckEmail(request: DemoRequestRow, lang: SiteLang = "es"): RenderedEmail {
+  const firstName = request.name.split(" ")[0] ?? request.name;
+  if (lang === "en") {
+    return renderPlain(
+      `We received your request · ${PLATFORM.name}`,
+      "We received your request",
+      [
+        `Hi ${firstName}, thanks for your interest in ${PLATFORM.name}.`,
+        "We will contact you in the next few business days to set up the demo and tell you about our plans.",
+      ],
+      [],
+      lang,
+    );
+  }
   return renderPlain(
     `Recibimos tu solicitud · ${PLATFORM.name}`,
     "Recibimos tu solicitud",
     [
-      `Hola ${request.name.split(" ")[0] ?? request.name}, gracias por tu interés en ${PLATFORM.name}.`,
+      `Hola ${firstName}, gracias por tu interés en ${PLATFORM.name}.`,
       "Te contactaremos en los próximos días hábiles para coordinar la demo y contarte los planes.",
     ],
     [],
   );
 }
 
-export type DemoNotifyDeps = { env?: EmailEnv; transport?: EmailTransport; appUrl: string };
+export type DemoNotifyDeps = {
+  env?: EmailEnv;
+  transport?: EmailTransport;
+  appUrl: string;
+  /** Idioma del formulario: el acuse va en ese idioma. */
+  lang?: SiteLang;
+};
 
 /**
  * Manda el aviso y el acuse después de guardar la solicitud (regla 6). Un fallo de envío se
@@ -105,9 +138,10 @@ export async function notifyDemoRequest(
     createTransport({ ...env, EMAIL_FROM: from, EMAIL_REPLY_TO: PLATFORM.contactEmail });
   const jobs = [
     ...admins.map(
-      (to) => () => adminTransport.send({ to, ...demoRequestAdminEmail(request, deps.appUrl) }),
+      (to) => () =>
+        adminTransport.send({ to, ...demoRequestAdminEmail(request, deps.appUrl, deps.lang) }),
     ),
-    () => ackTransport.send({ to: request.email, ...demoRequestAckEmail(request) }),
+    () => ackTransport.send({ to: request.email, ...demoRequestAckEmail(request, deps.lang) }),
   ];
   let sent = 0;
   let failed = 0;

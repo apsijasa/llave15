@@ -32,6 +32,7 @@ const expectedReservedSlugs = [
   "ingresar",
   "demo",
   "aviso-de-privacidad",
+  "en",
 ];
 
 describe("slugs reservados", () => {

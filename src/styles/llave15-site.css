@@ -76,7 +76,16 @@
   display: flex;
   gap: 8px;
 }
-@media (max-width: 860px) {
+.s-lang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+@media (max-width: 1024px) {
   .s-nav {
     display: none;
   }
@@ -96,6 +105,8 @@
   }
   .s-actions .btn {
     flex: 1;
+    padding-inline: 8px;
+    white-space: nowrap;
   }
 }
 

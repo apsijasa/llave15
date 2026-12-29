@@ -1,60 +1,56 @@
 ---
-import { PLATFORM } from "../../lib/platform.ts";
-import { PLATFORM_SITE } from "../../lib/platform-site.ts";
+import type { PlatformSiteContent } from "../../lib/platform-site.ts";
 
-/** Landing de Llave 15 en `llave15.cl/`: el producto, sin datos de ningún taller. */
-const site = PLATFORM_SITE;
-const flow = [
-  { status: "creado", label: "Creado" },
-  { status: "en_progreso", label: "En progreso" },
-  { status: "esperando_aprobacion", label: "Esperando aprobación" },
-  { status: "lista_para_retirar", label: "Lista para retirar" },
-];
+/** Landing de Llave 15 en `llave15.cl/` y `/en`: el producto, sin datos de ningún taller. */
+interface Props {
+  content: PlatformSiteContent;
+}
+
+const { content: site } = Astro.props;
+const anchors = site.nav.map((item) => item.href.split("#")[1]);
 ---
 
   <section class="s-band" aria-labelledby="portada">
     <div class="wrap s-hero">
       <div class="s-hero-copy">
-        <p class="s-eyebrow">{PLATFORM.descriptor}</p>
+        <p class="s-eyebrow">{site.descriptor}</p>
         <h1 id="portada">{site.tagline}</h1>
         <p class="s-lead">{site.lead}</p>
         <div class="s-cta">
-          <a class="btn" href="/demo">Solicitar demo</a>
-          <a class="btn ghost" href="/admin/login">Ingresar</a>
+          <a class="btn" href={site.paths.demo}>{site.chrome.requestDemo}</a>
+          <a class="btn ghost" href="/admin/login">{site.chrome.login}</a>
         </div>
       </div>
-      <figure class="s-sample" aria-label="Ejemplo de una orden de trabajo">
+      <figure class="s-sample" aria-label={site.sample.label}>
         <div class="s-sample-top">
           <div>
             <p class="s-sample-num">OT-00128</p>
-            <p class="s-muted">Mantención general · Ruta</p>
+            <p class="s-muted">{site.sample.kind}</p>
           </div>
-          <span class="status status--lista_para_retirar">Lista para retirar</span>
+          <span class="status status--lista_para_retirar">{site.sample.status}</span>
         </div>
         <dl>
-          <dt>Cliente</dt>
-          <dd>Javiera M.</dd>
-          <dt>Ingreso</dt>
-          <dd>Lunes 10:00 · Recepción en tablet</dd>
-          <dt>Adicional</dt>
-          <dd>Cadena nueva · Aprobado por enlace</dd>
-          <dt>Total</dt>
-          <dd>$64.900</dd>
+          {site.sample.rows.map((row) => (
+            <>
+              <dt>{row.term}</dt>
+              <dd>{row.value}</dd>
+            </>
+          ))}
         </dl>
-        <ol class="s-sample-flow" aria-label="Recorrido de la orden">
-          {flow.map((step) => <li><span class={`status status--${step.status}`}>{step.label}</span></li>)}
+        <ol class="s-sample-flow" aria-label={site.sample.flowLabel}>
+          {site.sample.flow.map((step) => <li><span class={`status status--${step.status}`}>{step.label}</span></li>)}
         </ol>
-        <figcaption class="s-sample-note">Datos de ejemplo.</figcaption>
+        <figcaption class="s-sample-note">{site.sample.note}</figcaption>
       </figure>
     </div>
   </section>
 
-  <section id="funciones" class="s-band s-band--surface" aria-labelledby="funciones-titulo">
+  <section id={anchors[0]} class="s-band s-band--surface" aria-labelledby="funciones-titulo">
     <div class="wrap">
       <div class="s-head-block">
-        <p class="s-eyebrow">Funciones</p>
-        <h2 id="funciones-titulo">Todo el taller en un solo lugar</h2>
-        <p class="s-muted">Desde que el cliente reserva hasta que retira su bicicleta.</p>
+        <p class="s-eyebrow">{site.sections.features.eyebrow}</p>
+        <h2 id="funciones-titulo">{site.sections.features.title}</h2>
+        <p class="s-muted">{site.sections.features.lead}</p>
       </div>
       <ul class="s-grid">
         {
@@ -69,11 +65,11 @@ const flow = [
     </div>
   </section>
 
-  <section id="como-funciona" class="s-band" aria-labelledby="pasos-titulo">
+  <section id={anchors[1]} class="s-band" aria-labelledby="pasos-titulo">
     <div class="wrap">
       <div class="s-head-block">
-        <p class="s-eyebrow">Cómo funciona</p>
-        <h2 id="pasos-titulo">Tu taller funcionando en tres pasos</h2>
+        <p class="s-eyebrow">{site.sections.steps.eyebrow}</p>
+        <h2 id="pasos-titulo">{site.sections.steps.title}</h2>
       </div>
       <ol class="s-grid">
         {
@@ -92,8 +88,8 @@ const flow = [
   <section class="s-band s-band--surface" aria-labelledby="quien-titulo">
     <div class="wrap">
       <div class="s-head-block">
-        <p class="s-eyebrow">Para quién</p>
-        <h2 id="quien-titulo">Cada persona ve lo que necesita</h2>
+        <p class="s-eyebrow">{site.sections.audiences.eyebrow}</p>
+        <h2 id="quien-titulo">{site.sections.audiences.title}</h2>
       </div>
       <ul class="s-grid">
         {
@@ -108,11 +104,11 @@ const flow = [
     </div>
   </section>
 
-  <section id="preguntas" class="s-band" aria-labelledby="preguntas-titulo">
+  <section id={anchors[2]} class="s-band" aria-labelledby="preguntas-titulo">
     <div class="wrap">
       <div class="s-head-block">
-        <p class="s-eyebrow">Preguntas</p>
-        <h2 id="preguntas-titulo">Preguntas frecuentes</h2>
+        <p class="s-eyebrow">{site.sections.faq.eyebrow}</p>
+        <h2 id="preguntas-titulo">{site.sections.faq.title}</h2>
       </div>
       <div class="s-faq">
         {
@@ -130,10 +126,10 @@ const flow = [
   <section class="s-band s-band--ink on-dark" aria-labelledby="final-titulo">
     <div class="wrap s-final">
       <div class="s-head-block">
-        <p class="s-eyebrow">Demo</p>
-        <h2 id="final-titulo">Conoce Llave 15 con tu propio taller en mente</h2>
-        <p>Te mostramos el sistema y te contamos los planes.</p>
+        <p class="s-eyebrow">{site.sections.final.eyebrow}</p>
+        <h2 id="final-titulo">{site.sections.final.title}</h2>
+        <p>{site.sections.final.lead}</p>
       </div>
-      <a class="btn" href="/demo">Solicitar demo</a>
+      <a class="btn" href={site.paths.demo}>{site.chrome.requestDemo}</a>
     </div>
   </section>

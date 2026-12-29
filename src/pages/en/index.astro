@@ -1,0 +1,17 @@
+---
+import PlatformLanding from "../../components/llave15/PlatformLanding.astro";
+import PlatformSiteLayout from "../../layouts/PlatformSiteLayout.astro";
+import { PLATFORM_SITE_EN } from "../../lib/platform-site-en.ts";
+
+/** La landing de Llave 15 en inglés (`llave15.cl/en`). */
+export const prerender = true;
+---
+
+<PlatformSiteLayout
+  title={PLATFORM_SITE_EN.title}
+  description={PLATFORM_SITE_EN.description}
+  path={PLATFORM_SITE_EN.paths.home}
+  content={PLATFORM_SITE_EN}
+>
+  <PlatformLanding content={PLATFORM_SITE_EN} />
+</PlatformSiteLayout>

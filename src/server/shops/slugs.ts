@@ -29,6 +29,7 @@ export const RESERVED_SLUGS = [
   "ingresar",
   "demo",
   "aviso-de-privacidad",
+  "en",
 ] as const;
 
 const reservedSlugs: ReadonlySet<string> = new Set(RESERVED_SLUGS);

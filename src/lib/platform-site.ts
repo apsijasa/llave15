@@ -1,11 +1,90 @@
 /**
- * Textos de la landing de Llave 15 (`llave15.cl/`, `/demo`, `/aviso-de-privacidad`).
+ * Textos del sitio comercial de Llave 15 en español (`llave15.cl/`, `/demo`,
+ * `/aviso-de-privacidad`); en inglés, `platform-site-en.ts` (`/en`).
  * Sin datos de ningún taller (regla 14): la landing habla del producto.
  */
-export const PLATFORM_SITE = {
+import { PLATFORM } from "./platform.ts";
+
+export type SiteLang = "es" | "en";
+
+type Block = { title: string; body: string };
+
+export type PlatformSiteContent = {
+  htmlLang: string;
+  ogLocale: string;
+  paths: { home: string; demo: string; privacy: string };
+  /** Enlace a la misma página en el otro idioma. */
+  otherLang: { label: string; lang: string };
+  title: string;
+  description: string;
+  descriptor: string;
+  tagline: string;
+  lead: string;
+  nav: readonly { href: string; label: string }[];
+  chrome: {
+    skip: string;
+    navLabel: string;
+    footerLabel: string;
+    login: string;
+    requestDemo: string;
+    privacyLink: string;
+  };
+  sample: {
+    label: string;
+    kind: string;
+    status: string;
+    rows: readonly { term: string; value: string }[];
+    flowLabel: string;
+    flow: readonly { status: string; label: string }[];
+    note: string;
+  };
+  sections: {
+    features: { eyebrow: string; title: string; lead: string };
+    steps: { eyebrow: string; title: string };
+    audiences: { eyebrow: string; title: string };
+    faq: { eyebrow: string; title: string };
+    final: { eyebrow: string; title: string; lead: string };
+  };
+  features: readonly Block[];
+  steps: readonly Block[];
+  audiences: readonly Block[];
+  faq: readonly { q: string; a: string }[];
+  demo: {
+    title: string;
+    description: string;
+    eyebrow: string;
+    heading: string;
+    lead: string;
+    sent: string;
+    errors: { validation_error: string; turnstile_failed: string; rate_limited: string };
+    fieldErrors: Record<string, string>;
+    labels: {
+      nombre: string;
+      taller: string;
+      correo: string;
+      telefono: string;
+      ciudad: string;
+      mecanicos: string;
+      mensaje: string;
+    };
+    preferNot: string;
+    mechanics: { "1": string; "2-3": string; "4+": string };
+    consentBefore: string;
+    consentLink: string;
+    submit: string;
+  };
+  privacy: { title: string; description: string };
+};
+
+export const PLATFORM_SITE: PlatformSiteContent = {
+  htmlLang: "es-CL",
+  ogLocale: "es_CL",
+  paths: { home: "/", demo: "/demo", privacy: "/aviso-de-privacidad" },
+  otherLang: { label: "English", lang: "en" },
   title: "Llave 15 — Software de gestión para talleres de bicicletas",
   description:
     "Reservas en línea, recepción en tablet, órdenes de trabajo, aprobación del cliente, inventario y caja para talleres de bicicletas.",
+  descriptor: PLATFORM.descriptor,
   tagline: "Cada bicicleta, del ingreso a la entrega.",
   lead: "Llave 15 reúne agenda, órdenes, fichas de bicicletas e inventario para que tu taller sepa qué está pasando con cada trabajo y qué acción corresponde.",
   nav: [
@@ -13,6 +92,48 @@ export const PLATFORM_SITE = {
     { href: "/#como-funciona", label: "Cómo funciona" },
     { href: "/#preguntas", label: "Preguntas" },
   ],
+  chrome: {
+    skip: "Saltar al contenido",
+    navLabel: "Principal",
+    footerLabel: "Pie",
+    login: "Ingresar",
+    requestDemo: "Solicitar demo",
+    privacyLink: "Aviso de privacidad",
+  },
+  sample: {
+    label: "Ejemplo de una orden de trabajo",
+    kind: "Mantención general · Ruta",
+    status: "Lista para retirar",
+    rows: [
+      { term: "Cliente", value: "Javiera M." },
+      { term: "Ingreso", value: "Lunes 10:00 · Recepción en tablet" },
+      { term: "Adicional", value: "Cadena nueva · Aprobado por enlace" },
+      { term: "Total", value: "$64.900" },
+    ],
+    flowLabel: "Recorrido de la orden",
+    flow: [
+      { status: "creado", label: "Creado" },
+      { status: "en_progreso", label: "En progreso" },
+      { status: "esperando_aprobacion", label: "Esperando aprobación" },
+      { status: "lista_para_retirar", label: "Lista para retirar" },
+    ],
+    note: "Datos de ejemplo.",
+  },
+  sections: {
+    features: {
+      eyebrow: "Funciones",
+      title: "Todo el taller en un solo lugar",
+      lead: "Desde que el cliente reserva hasta que retira su bicicleta.",
+    },
+    steps: { eyebrow: "Cómo funciona", title: "Tu taller funcionando en tres pasos" },
+    audiences: { eyebrow: "Para quién", title: "Cada persona ve lo que necesita" },
+    faq: { eyebrow: "Preguntas", title: "Preguntas frecuentes" },
+    final: {
+      eyebrow: "Demo",
+      title: "Conoce Llave 15 con tu propio taller en mente",
+      lead: "Te mostramos el sistema y te contamos los planes.",
+    },
+  },
   features: [
     {
       title: "Reservas en línea",
@@ -92,12 +213,42 @@ export const PLATFORM_SITE = {
   demo: {
     title: "Solicitar una demo — Llave 15",
     description: "Cuéntanos de tu taller y coordinamos una demo de Llave 15.",
+    eyebrow: "Demo",
     heading: "Solicita una demo",
     lead: "Déjanos tus datos y te contactamos para mostrarte Llave 15 y contarte los planes.",
     sent: "Recibimos tu solicitud. Te escribimos en los próximos días hábiles.",
+    errors: {
+      validation_error: "Revisa los campos marcados.",
+      turnstile_failed: "No pudimos verificar que eres una persona. Vuelve a intentar.",
+      rate_limited: "Recibimos varias solicitudes desde tu conexión. Intenta de nuevo en una hora.",
+    },
+    fieldErrors: {
+      nombre: "Escribe tu nombre.",
+      taller: "Escribe el nombre de tu taller.",
+      correo: "Escribe un correo válido.",
+      telefono: "Escribe un teléfono válido, por ejemplo +56 9 1234 5678.",
+      ciudad: "Escribe la ciudad o comuna.",
+      mecanicos: "Elige una opción de la lista.",
+      mensaje: "El mensaje puede tener hasta 1.000 caracteres.",
+      consentimiento: "Debes aceptar el aviso de privacidad para enviar la solicitud.",
+    },
+    labels: {
+      nombre: "Tu nombre",
+      taller: "Nombre del taller",
+      correo: "Correo",
+      telefono: "Teléfono o WhatsApp",
+      ciudad: "Ciudad o comuna",
+      mecanicos: "Mecánicos en el taller (opcional)",
+      mensaje: "¿Algo que quieras contarnos? (opcional)",
+    },
+    preferNot: "Prefiero no decir",
+    mechanics: { "1": "1 mecánico", "2-3": "2 a 3 mecánicos", "4+": "4 o más" },
+    consentBefore: "Acepto que Llave 15 use estos datos para contactarme sobre la demo, según el",
+    consentLink: "aviso de privacidad",
+    submit: "Enviar solicitud",
   },
   privacy: {
     title: "Aviso de privacidad — Llave 15",
     description: "Cómo trata Llave 15 los datos del formulario de solicitud de demo.",
   },
-} as const;
+};
