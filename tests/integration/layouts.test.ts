@@ -10,6 +10,30 @@ const originalTokens = `${originalCss.slice(
   originalCss.indexOf(":root {"),
   originalCss.indexOf("\n\n* {"),
 )}\n`;
+/** Separación entre campos y botones (PR 28): único cambio de global.css posterior al original. */
+const formSpacingCss = `form > .field + .btn,
+form > .fields + .btn,
+fieldset > .fields + .btn,
+form > .field + .options,
+form > .fields + .options {
+  margin-top: 16px;
+}
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+.inline-form > .field,
+.inline-form > .fields {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.inline-form > .btn {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+`;
 const profile = {
   name: "Taller Demo",
   logoPath: null,
@@ -46,7 +70,8 @@ describe("tokens de diseño", () => {
         .replace(
           '@import "tailwindcss/utilities.css" layer(utilities);',
           '@import "tailwindcss/utilities.css" layer(utilities);\n@import "./tokens.css";',
-        ),
+        )
+        .replace("\n.field {", `\n${formSpacingCss}.field {`),
     );
   });
 
