@@ -66,6 +66,9 @@ describe("sitemap por dominio", () => {
       "https://llave15.cl/",
       "https://llave15.cl/demo",
       "https://llave15.cl/aviso-de-privacidad",
+      "https://llave15.cl/en",
+      "https://llave15.cl/en/demo",
+      "https://llave15.cl/en/privacy-notice",
     ]);
   });
 

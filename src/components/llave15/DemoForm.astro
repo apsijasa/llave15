@@ -1,0 +1,126 @@
+---
+import type { PlatformSiteContent } from "../../lib/platform-site.ts";
+
+/** Formulario de demo de Llave 15, compartido por `/demo` y `/en/demo`. */
+interface Props {
+  content: PlatformSiteContent;
+  sent: boolean;
+  errorCode: keyof PlatformSiteContent["demo"]["errors"] | null;
+  fieldErrors: string[];
+  submitted: Record<string, string>;
+  mechanics: readonly (keyof PlatformSiteContent["demo"]["mechanics"])[];
+  siteKey: string;
+  turnstileCdata: string;
+}
+
+const { content, sent, errorCode, fieldErrors, submitted, mechanics, siteKey, turnstileCdata } =
+  Astro.props;
+const copy = content.demo;
+const value = (name: string) => submitted[name] ?? "";
+const invalid = (name: string) => fieldErrors.includes(name);
+const describedBy = (name: string) => (invalid(name) ? `${name}-error` : undefined);
+const fields = [
+  { name: "nombre", type: "text", autocomplete: "name", max: 80 },
+  { name: "taller", type: "text", autocomplete: "organization", max: 80 },
+  { name: "correo", type: "email", autocomplete: "email", max: 120 },
+  { name: "telefono", type: "tel", autocomplete: "tel", max: 20 },
+  { name: "ciudad", type: "text", autocomplete: "address-level2", max: 60 },
+] as const;
+---
+
+<section class="s-band">
+  <div class="wrap s-form-wrap">
+    <div class="s-head-block">
+      <p class="s-eyebrow">{copy.eyebrow}</p>
+      <h1>{copy.heading}</h1>
+      <p class="s-lead">{copy.lead}</p>
+    </div>
+    {
+      sent ? (
+        <p class="s-notice" role="status">
+          {copy.sent}
+        </p>
+      ) : (
+        <form class="s-form" method="post" action={content.paths.demo} novalidate>
+          {errorCode && (
+            <p id="form-error" role="alert">
+              {copy.errors[errorCode]}
+            </p>
+          )}
+          <div class="fields">
+            {fields.map((field) => (
+              <div class="field">
+                <label for={`f-${field.name}`}>{copy.labels[field.name]}</label>
+                <input
+                  id={`f-${field.name}`}
+                  name={field.name}
+                  type={field.type}
+                  autocomplete={field.autocomplete}
+                  maxlength={field.max}
+                  required
+                  value={value(field.name)}
+                  aria-invalid={invalid(field.name)}
+                  aria-describedby={describedBy(field.name)}
+                />
+                {invalid(field.name) && <p id={`${field.name}-error`}>{copy.fieldErrors[field.name]}</p>}
+              </div>
+            ))}
+            <div class="field">
+              <label for="f-mecanicos">{copy.labels.mecanicos}</label>
+              <select
+                id="f-mecanicos"
+                name="mecanicos"
+                aria-invalid={invalid("mecanicos")}
+                aria-describedby={describedBy("mecanicos")}
+              >
+                <option value="">{copy.preferNot}</option>
+                {mechanics.map((option) => (
+                  <option value={option} selected={value("mecanicos") === option}>
+                    {copy.mechanics[option]}
+                  </option>
+                ))}
+              </select>
+              {invalid("mecanicos") && <p id="mecanicos-error">{copy.fieldErrors.mecanicos}</p>}
+            </div>
+            <div class="field full">
+              <label for="f-mensaje">{copy.labels.mensaje}</label>
+              <textarea
+                id="f-mensaje"
+                name="mensaje"
+                rows="4"
+                maxlength="1000"
+                aria-invalid={invalid("mensaje")}
+                aria-describedby={describedBy("mensaje")}
+              >{value("mensaje")}</textarea>
+              {invalid("mensaje") && <p id="mensaje-error">{copy.fieldErrors.mensaje}</p>}
+            </div>
+          </div>
+          <div>
+            <label class="s-check" for="f-consentimiento">
+              <input
+                id="f-consentimiento"
+                name="consentimiento"
+                type="checkbox"
+                required
+                checked={value("consentimiento") === "on"}
+                aria-invalid={invalid("consentimiento")}
+                aria-describedby={describedBy("consentimiento")}
+              />
+              <span>
+                {copy.consentBefore} <a href={content.paths.privacy}>{copy.consentLink}</a>.
+              </span>
+            </label>
+            {invalid("consentimiento") && (
+              <p id="consentimiento-error">{copy.fieldErrors.consentimiento}</p>
+            )}
+          </div>
+          {siteKey && <div class="cf-turnstile" data-sitekey={siteKey} data-cdata={turnstileCdata} data-language={content.htmlLang === "en" ? "en" : "es"}></div>}
+          <div>
+            <button class="btn" type="submit">{copy.submit}</button>
+          </div>
+        </form>
+      )
+    }
+  </div>
+</section>
+{siteKey && !sent && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}

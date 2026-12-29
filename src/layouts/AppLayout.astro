@@ -14,14 +14,28 @@ interface Props {
   canonical?: string;
   /** URL absoluta de la imagen para compartir: solo el sitio comercial la pasa (Open Graph). */
   ogImage?: string;
+  /** Idioma de la página; solo el sitio comercial usa otro que `es-CL`. */
+  lang?: string;
+  ogLocale?: string;
+  /** Misma página en cada idioma (`hreflang`); no se emiten junto con `noindex`. */
+  alternates?: { lang: string; href: string }[];
 }
 
-const { title, description, noindex = false, canonical, ogImage } = Astro.props;
+const {
+  title,
+  description,
+  noindex = false,
+  canonical,
+  ogImage,
+  lang = "es-CL",
+  ogLocale = "es_CL",
+  alternates = [],
+} = Astro.props;
 const shareable = ogImage !== undefined && !noindex;
 ---
 
 <!doctype html>
-<html lang="es-CL" class="l15">
+<html lang={lang} class="l15">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -31,6 +45,7 @@ const shareable = ogImage !== undefined && !noindex;
     {description && <meta name="description" content={description} />}
     {noindex && <meta name="robots" content="noindex" />}
     {canonical && !noindex && <link rel="canonical" href={canonical} />}
+    {!noindex && alternates.map((alt) => <link rel="alternate" hreflang={alt.lang} href={alt.href} />)}
     <link rel="icon" type="image/svg+xml" href="/brand/llave15-distintivo.svg" />
     <link rel="icon" type="image/svg+xml" sizes="16x16" href="/brand/llave15-favicon-16.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/brand/llave15-favicon-32.png" />
@@ -40,7 +55,7 @@ const shareable = ogImage !== undefined && !noindex;
         <>
           <meta property="og:type" content="website" />
           <meta property="og:site_name" content={PLATFORM.name} />
-          <meta property="og:locale" content="es_CL" />
+          <meta property="og:locale" content={ogLocale} />
           <meta property="og:title" content={title} />
           {description && <meta property="og:description" content={description} />}
           {canonical && <meta property="og:url" content={canonical} />}

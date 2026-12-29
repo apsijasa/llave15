@@ -23,7 +23,7 @@ describe("SEO de llave15.cl en el build", () => {
     }
   });
 
-  it("el sitemap lista solo la landing, /demo y el aviso de Llave 15", () => {
+  it("el sitemap lista la landing, /demo y el aviso de Llave 15, en español y en inglés", () => {
     expect(read("platform-sitemap-index.xml")).toContain(
       "<loc>https://llave15.cl/sitemap-0.xml</loc>",
     );
@@ -31,7 +31,8 @@ describe("SEO de llave15.cl en el build", () => {
     expect(sitemap).toContain("<loc>https://llave15.cl/</loc>");
     expect(sitemap).toContain("<loc>https://llave15.cl/demo</loc>");
     expect(sitemap).toContain("<loc>https://llave15.cl/aviso-de-privacidad</loc>");
-    expect(sitemap.split("<loc>").length - 1).toBe(3);
+    expect(sitemap).toContain("<loc>https://llave15.cl/en</loc>");
+    expect(sitemap.split("<loc>").length - 1).toBe(6);
     expect(sitemap).not.toContain("vectorbikes.cl");
   });
 

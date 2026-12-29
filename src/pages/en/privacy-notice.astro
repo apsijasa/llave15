@@ -1,0 +1,72 @@
+---
+import PlatformSiteLayout from "../../layouts/PlatformSiteLayout.astro";
+import { PLATFORM } from "../../lib/platform.ts";
+import { PLATFORM_SITE_EN } from "../../lib/platform-site-en.ts";
+
+export const prerender = true;
+---
+
+<PlatformSiteLayout
+  title={PLATFORM_SITE_EN.privacy.title}
+  description={PLATFORM_SITE_EN.privacy.description}
+  path={PLATFORM_SITE_EN.paths.privacy}
+  content={PLATFORM_SITE_EN}
+>
+  <section class="s-band">
+    <div class="wrap">
+      <article class="s-prose">
+        <p class="s-eyebrow">Your data</p>
+        <h1>Privacy notice</h1>
+        <p>
+          This notice covers the data you provide in the {PLATFORM.name} demo request form. The data
+          each shop records about its own customers is that shop's responsibility and is governed
+          by its own notice.
+        </p>
+
+        <h2>Data controller</h2>
+        <p>
+          {PLATFORM.legalName}, which runs {PLATFORM.name}. Contact:
+          <a href={`mailto:${PLATFORM.contactEmail}`}>{PLATFORM.contactEmail}</a>.
+        </p>
+
+        <h2>What data we use</h2>
+        <p>
+          Your name, your shop's name, email, phone, city, number of mechanics if you give it, your
+          message, the date and time you accepted this notice and an encrypted identifier of your IP
+          address to prevent abuse.
+        </p>
+
+        <h2>Why</h2>
+        <p>
+          To contact you, set up the demo and tell you about {PLATFORM.name} plans. We do not use
+          your data for other purposes and we do not sell it.
+        </p>
+
+        <h2>Legal basis</h2>
+        <p>
+          Your consent, given when you tick the box on the form, under Chilean Laws 19.628 and
+          21.719. You can withdraw it at any time.
+        </p>
+
+        <h2>Who we share it with</h2>
+        <ul>
+          <li>Replit — hosting and database.</li>
+          <li>Resend — email delivery.</li>
+          <li>Cloudflare Turnstile — anti-abuse verification.</li>
+        </ul>
+
+        <h2>How long we keep it</h2>
+        <p>Up to 24 months from your request, or until you ask us to delete it.</p>
+
+        <h2>Your rights</h2>
+        <p>
+          You can ask for access, correction, deletion, objection and portability, or withdraw your
+          consent, by writing to
+          <a href={`mailto:${PLATFORM.contactEmail}`}>{PLATFORM.contactEmail}</a>.
+        </p>
+
+        <p class="s-muted">Last updated: November 22, 2026.</p>
+      </article>
+    </div>
+  </section>
+</PlatformSiteLayout>

@@ -1,23 +1,46 @@
 ---
 import { getAppEnv } from "../lib/env.ts";
 import { PLATFORM } from "../lib/platform.ts";
+import type { PlatformSiteContent } from "../lib/platform-site.ts";
 import { PLATFORM_SITE } from "../lib/platform-site.ts";
+import { PLATFORM_SITE_EN } from "../lib/platform-site-en.ts";
 import "../styles/llave15-site.css";
 import AppLayout from "./AppLayout.astro";
 
-/** Sitio comercial de Llave 15 (landing, `/demo`, aviso): cabecera con Ingresar y Solicitar demo. */
+/** Sitio comercial de Llave 15 (landing, demo, aviso; `/en` en inglés): Ingresar y Solicitar demo. */
 interface Props {
   title: string;
   description: string;
   /** Ruta de la página: su canonical va en el dominio de Llave 15 (`APP_URL`). */
   path: string;
   noindex?: boolean;
+  /** Textos del idioma de la página; por defecto, español. */
+  content?: PlatformSiteContent;
   /** En `/demo` el botón de la cabecera no repite la acción de la página. */
   showDemoButton?: boolean;
 }
 
-const { title, description, path, noindex = false, showDemoButton = true } = Astro.props;
-const canonical = new URL(path, getAppEnv().APP_URL).href;
+const {
+  title,
+  description,
+  path,
+  noindex = false,
+  showDemoButton = true,
+  content = PLATFORM_SITE,
+} = Astro.props;
+const other = content === PLATFORM_SITE ? PLATFORM_SITE_EN : PLATFORM_SITE;
+const page =
+  (Object.keys(content.paths) as (keyof typeof content.paths)[]).find(
+    (key) => content.paths[key] === path,
+  ) ?? "home";
+const otherPath = other.paths[page];
+const absolute = (value: string) => new URL(value, getAppEnv().APP_URL).href;
+const canonical = absolute(path);
+const alternates = [
+  { lang: content.htmlLang, href: canonical },
+  { lang: other.htmlLang, href: absolute(otherPath) },
+  { lang: "x-default", href: absolute(PLATFORM_SITE.paths[page]) },
+];
 const ogImage = new URL("/brand/llave15-og.png", getAppEnv().APP_URL).href;
 const year = new Date().getFullYear();
 ---
@@ -28,20 +51,26 @@ const year = new Date().getFullYear();
   noindex={noindex}
   canonical={canonical}
   ogImage={ogImage}
+  lang={content.htmlLang}
+  ogLocale={content.ogLocale}
+  alternates={alternates}
 >
   <div class="l15-site">
-    <a class="skip" href="#contenido">Saltar al contenido</a>
+    <a class="skip" href="#contenido">{content.chrome.skip}</a>
     <header class="s-head">
       <div class="wrap s-head-row">
-        <a href="/" class="s-brand">
+        <a href={content.paths.home} class="s-brand">
           <img src="/brand/llave15-firma.svg" alt={PLATFORM.name} width="154" height="35" />
         </a>
-        <nav class="s-nav" aria-label="Principal">
-          {PLATFORM_SITE.nav.map((item) => <a href={item.href}>{item.label}</a>)}
+        <nav class="s-nav" aria-label={content.chrome.navLabel}>
+          {content.nav.map((item) => <a href={item.href}>{item.label}</a>)}
         </nav>
         <div class="s-actions">
-          <a class="btn ghost" href="/admin/login">Ingresar</a>
-          {showDemoButton && <a class="btn" href="/demo">Solicitar demo</a>}
+          <a class="s-lang" href={otherPath} hreflang={content.otherLang.lang} lang={content.otherLang.lang}>
+            {content.otherLang.label}
+          </a>
+          <a class="btn ghost" href="/admin/login">{content.chrome.login}</a>
+          {showDemoButton && <a class="btn" href={content.paths.demo}>{content.chrome.requestDemo}</a>}
         </div>
       </div>
     </header>
@@ -50,12 +79,12 @@ const year = new Date().getFullYear();
       <div class="wrap s-foot-row">
         <div>
           <img src="/brand/llave15-firma-invertida.svg" alt={PLATFORM.name} width="154" height="35" />
-          <p>{PLATFORM.descriptor}.</p>
+          <p>{content.descriptor}.</p>
         </div>
-        <nav class="s-foot-links" aria-label="Pie">
-          <a href="/admin/login">Ingresar</a>
-          <a href="/demo">Solicitar demo</a>
-          <a href="/aviso-de-privacidad">Aviso de privacidad</a>
+        <nav class="s-foot-links" aria-label={content.chrome.footerLabel}>
+          <a href="/admin/login">{content.chrome.login}</a>
+          <a href={content.paths.demo}>{content.chrome.requestDemo}</a>
+          <a href={content.paths.privacy}>{content.chrome.privacyLink}</a>
         </nav>
       </div>
       <div class="wrap">

@@ -1,0 +1,42 @@
+---
+import DemoForm from "../../components/llave15/DemoForm.astro";
+import PlatformSiteLayout from "../../layouts/PlatformSiteLayout.astro";
+import { PLATFORM_SITE_EN } from "../../lib/platform-site-en.ts";
+import { handleDemoPage } from "../../server/shops/demo-page.ts";
+import { DEMO_MECHANICS } from "../../server/shops/demo-requests.ts";
+import { DEMO_TURNSTILE_CDATA } from "../../server/shops/demo-submit.ts";
+
+export const prerender = false;
+Astro.response.headers.set("cache-control", "no-store");
+
+const content = PLATFORM_SITE_EN;
+const state = await handleDemoPage({
+  request: Astro.request,
+  clientAddress: () => Astro.clientAddress,
+  lang: "en",
+  path: content.paths.demo,
+});
+if (state instanceof Response) return state;
+Astro.response.status = state.status;
+
+const sent = Astro.url.searchParams.get("enviado") === "1" && Astro.request.method !== "POST";
+---
+
+<PlatformSiteLayout
+  title={content.demo.title}
+  description={content.demo.description}
+  path={content.paths.demo}
+  content={content}
+  showDemoButton={false}
+>
+  <DemoForm
+    content={content}
+    sent={sent}
+    errorCode={state.errorCode}
+    fieldErrors={state.fieldErrors}
+    submitted={state.submitted}
+    mechanics={DEMO_MECHANICS}
+    siteKey={import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? ""}
+    turnstileCdata={DEMO_TURNSTILE_CDATA}
+  />
+</PlatformSiteLayout>
