@@ -91,6 +91,8 @@ export type SessionUser = {
   libraryCurator?: boolean;
   /** Solo presente cuando el usuario tiene la marca de plataforma (BG-41); no es un rol. */
   isPlatformAdmin?: boolean;
+  /** Solo presente mientras el recorrido de bienvenida está pendiente. */
+  tourPending?: boolean;
 };
 
 /** La primera sucursal se llama como la comuna del taller (BG-28: sin nombres fijos en src/). */
@@ -166,7 +168,7 @@ export async function setAdminPassword(
 }
 
 export type LoginResult =
-  | { ok: true; token: string; expiresAt: Date; role: Role }
+  | { ok: true; token: string; expiresAt: Date; role: Role; tourPending?: true }
   | { ok: false; code: "invalid" | "rate_limited" };
 
 async function recentFailures(db: AppDb, ipHash: string, email: string, now: Date) {
@@ -201,6 +203,7 @@ export async function loginAdmin(
       role: users.role,
       passwordHash: users.passwordHash,
       isActive: users.isActive,
+      tourPending: users.tourPending,
       shopStatus: shops.status,
     })
     .from(users)
@@ -225,7 +228,8 @@ export async function loginAdmin(
     createdAt: now,
     updatedAt: now,
   });
-  return { ok: true, token, expiresAt, role: user.role as Role };
+  const tour = user.tourPending ? { tourPending: true as const } : {};
+  return { ok: true, token, expiresAt, role: user.role as Role, ...tour };
 }
 
 /** Un token de sesión mide 43 caracteres base64url; lo demás no llega a la base. */
@@ -280,6 +284,7 @@ export async function requireAdmin(
       activeBranchId: selectedBranch.id,
       libraryCurator: users.libraryCurator,
       isPlatformAdmin: users.isPlatformAdmin,
+      tourPending: users.tourPending,
     })
     .from(adminSessions)
     .innerJoin(users, eq(users.id, adminSessions.userId))
@@ -304,9 +309,9 @@ export async function requireAdmin(
     )
     .limit(1);
   if (!row) return null;
-  const { isPlatformAdmin, activeBranchId, ...rest } = row;
+  const { isPlatformAdmin, activeBranchId, tourPending, ...rest } = row;
   const branchId = activeBranchId ?? rest.branchId;
-  const user = { ...rest, branchId };
+  const user = { ...rest, branchId, ...(tourPending ? { tourPending: true } : {}) };
   if (!isPlatformAdmin) return { ...user, role: user.role as Role };
   // El administrador de plataforma es además curador de la biblioteca (decisión 12).
   return { ...user, role: user.role as Role, libraryCurator: true, isPlatformAdmin: true };

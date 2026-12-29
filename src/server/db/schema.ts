@@ -227,6 +227,8 @@ export const users = pgTable(
     isActive: boolean("is_active").notNull().default(true),
     libraryCurator: boolean("library_curator").notNull().default(false),
     isPlatformAdmin: boolean("is_platform_admin").notNull().default(false),
+    /** Usuario nuevo que aún no omite ni termina el recorrido de bienvenida. */
+    tourPending: boolean("tour_pending").notNull().default(false),
     createdBy: uuid("created_by").references((): AnyPgColumn => users.id, { onDelete: "restrict" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

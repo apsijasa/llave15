@@ -1,5 +1,7 @@
 ---
 import AppLayout from "./AppLayout.astro";
+import TourCard from "../components/taller/TourCard.astro";
+import { TOUR_HOME, TOUR_PARAM, TOUR_STEPS } from "../lib/tour.ts";
 import "../styles/taller-layout.css";
 import "../styles/taller-components.css";
 import { can, ROLE_LABELS } from "../server/auth/permissions.ts";
@@ -9,7 +11,13 @@ interface Props {
   title: string;
   description: string;
   path: string;
-  user: { name: string; role: Role; libraryCurator?: boolean; isPlatformAdmin?: boolean };
+  user: {
+    name: string;
+    role: Role;
+    libraryCurator?: boolean;
+    isPlatformAdmin?: boolean;
+    tourPending?: boolean;
+  };
 }
 
 const { title, description, path, user } = Astro.props;
@@ -88,6 +96,17 @@ const isCurrent = (href: string) => path === href || href === knowledgeCurrent;
 const FIXED_GROUP = "Operación";
 const isOpen = (links: { href: string }[]) =>
   links.some(({ href }) => path === href || path.startsWith(`${href}/`));
+// Recorrido de bienvenida: solo las ventanas que el rol tiene en el menú. Parte solo en Inicio
+// mientras está pendiente; después avanza con `?recorrido=N` (cada paso abre su ventana).
+const inMenu = new Set(staffMenu.flatMap((group) => group.links.map((link) => link.href)));
+const tourSteps = TOUR_STEPS.filter((step) => inMenu.has(step.href));
+const { pathname, searchParams } = Astro.url;
+const asked = searchParams.get(TOUR_PARAM);
+const autoStart = user.tourPending === true && pathname === TOUR_HOME;
+const tourNumber = Number(asked ?? (autoStart ? 1 : 0));
+const tourStep = tourSteps[tourNumber - 1];
+const tourNext = tourSteps[tourNumber];
+const showTour = Astro.request.method === "GET" && tourStep?.href === pathname;
 ---
 
 <AppLayout title={title} description={description} noindex>
@@ -144,5 +163,17 @@ const isOpen = (links: { href: string }[]) =>
       </div>
     </aside>
     <section class="taller-content"><slot /></section>
+    {
+      showTour && tourStep && (
+        <TourCard
+          title={tourStep.title}
+          text={tourStep.text}
+          number={tourNumber}
+          total={tourSteps.length}
+          nextHref={tourNext ? `${tourNext.href}?${TOUR_PARAM}=${tourNumber + 1}` : null}
+          returnTo={pathname}
+        />
+      )
+    }
   </div>
 </AppLayout>

@@ -52,7 +52,9 @@ if (Astro.request.method === "POST") {
       : ({ ok: false, code: "invalid" } as const);
     if (result.ok) {
       Astro.cookies.set(SESSION_COOKIE, result.token, sessionCookieOptions(getAppEnv().APP_URL));
-      return Astro.redirect(next ?? defaultLanding(result.role), 303);
+      // La primera vez se entra por Inicio, donde parte el recorrido de bienvenida.
+      const landing = result.tourPending ? "/taller" : (next ?? defaultLanding(result.role));
+      return Astro.redirect(landing, 303);
     }
     error = result.code;
     Astro.response.status = result.code === "rate_limited" ? 429 : 401;
