@@ -12,7 +12,7 @@ describe("línea de la animación", () => {
         });
   });
 
-  it("acumula bicicletas en la aprobación, el cuello de botella", () => {
+  it("acumula bicicletas en la aprobación, la mayor espera", () => {
     let most = 0;
     for (let second = 0; second < CYCLE; second += 0.2) {
       const waiting = BIKE_IDS.map((bike) => bikeState(bike, second)).filter(
