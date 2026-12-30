@@ -162,6 +162,17 @@ describe("createShop", () => {
     expect(login).toMatchObject({ ok: true, role: "owner" });
   });
 
+  it("el dueño del taller nuevo ve el recorrido de bienvenida", async () => {
+    const result = await createShop(db, platform, input(), NOW);
+    if (!result.ok) throw new Error(JSON.stringify(result));
+    const [owner] = await db
+      .select({ tourPending: users.tourPending })
+      .from(users)
+      .innerJoin(branches, eq(branches.id, users.branchId))
+      .where(eq(branches.shopId, result.shopId));
+    expect(owner?.tourPending).toBe(true);
+  });
+
   it("la sucursal del taller nuevo nace en régimen neto (BG-D59)", async () => {
     const result = await createShop(db, platform, input(), NOW);
     if (!result.ok) throw new Error(JSON.stringify(result));

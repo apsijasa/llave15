@@ -1,0 +1,94 @@
+---
+/**
+ * Quince, el personaje del recorrido: una llave 15 de boca y corona con ojos flotantes.
+ * Dibujo propio y decorativo. El contorno se pinta primero para que las piezas se vean como una.
+ */
+---
+
+<svg class="tour-mascot" viewBox="0 0 150 236" width="138" height="217" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="tour-metal" gradientUnits="userSpaceOnUse" x1="46" y1="0" x2="108" y2="0">
+      <stop class="tour-shine" offset="0"></stop>
+      <stop class="tour-shine" offset="0.3"></stop>
+      <stop class="tour-shade" offset="1"></stop>
+    </linearGradient>
+    <g id="tour-wrench">
+      <path transform="translate(75 46) rotate(22)" d="M-15 -34 L-15 -6 L-7 4 L7 4 L15 -6 L15 -34 A37 37 0 1 1 -15 -34 Z"></path>
+      <path d="M59 72 L91 72 L88 180 L62 180 Z"></path>
+      <path fill-rule="evenodd" d="M45 196 a30 30 0 1 0 60 0 a30 30 0 1 0 -60 0 Z M75 180 L80 183 L86 182 L88 188 L92 193 L89 196 L92 199 L88 204 L86 210 L80 209 L75 212 L70 209 L64 210 L62 204 L58 199 L61 196 L58 193 L62 188 L64 182 L70 183 Z"></path>
+    </g>
+  </defs>
+  <use href="#tour-wrench" class="tour-halo"></use>
+  <use href="#tour-wrench" class="tour-outline"></use>
+  <use href="#tour-wrench" fill="url(#tour-metal)"></use>
+  <rect class="tour-groove" x="64" y="120" width="22" height="50" rx="11"></rect>
+  <text class="tour-size" transform="translate(75 152)" text-anchor="middle">15</text>
+  <g class="tour-eyes">
+    <circle cx="50" cy="96" r="22"></circle>
+    <circle cx="102" cy="90" r="22"></circle>
+  </g>
+  <g class="tour-pupils">
+    <circle cx="55" cy="99" r="10"></circle>
+    <circle cx="99" cy="93" r="10"></circle>
+  </g>
+  <g class="tour-glints">
+    <circle cx="59" cy="95" r="3"></circle>
+    <circle cx="103" cy="89" r="3"></circle>
+  </g>
+  <g class="tour-brows">
+    <path d="M26 74 Q40 57 63 66"></path>
+    <path d="M92 58 Q114 49 128 68"></path>
+  </g>
+</svg>
+
+<style>
+  .tour-mascot {
+    flex-shrink: 0;
+    overflow: visible;
+  }
+  .tour-shine {
+    stop-color: color-mix(in srgb, var(--surface) 80%, var(--field-border));
+  }
+  .tour-shade {
+    stop-color: var(--field-border);
+  }
+  /* Borde claro para que se despegue de lo que hay detrás. */
+  .tour-halo {
+    fill: var(--surface);
+    stroke: var(--surface);
+    stroke-width: 18;
+    stroke-linejoin: round;
+  }
+  .tour-outline {
+    fill: var(--ink);
+    stroke: var(--ink);
+    stroke-width: 7;
+    stroke-linejoin: round;
+  }
+  .tour-groove {
+    fill: color-mix(in srgb, var(--surface) 55%, var(--field-border));
+  }
+  .tour-size {
+    fill: var(--ink);
+    font-family: var(--display);
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .tour-eyes {
+    fill: var(--surface);
+    stroke: var(--ink);
+    stroke-width: 3.5;
+  }
+  .tour-pupils {
+    fill: var(--ink);
+  }
+  .tour-glints {
+    fill: var(--surface);
+  }
+  .tour-brows {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+</style>

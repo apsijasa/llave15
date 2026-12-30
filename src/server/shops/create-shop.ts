@@ -300,6 +300,7 @@ export async function createShop(
         passwordHash,
         name: ownerName,
         role: "owner",
+        tourPending: true,
         createdAt: now,
         updatedAt: now,
       });

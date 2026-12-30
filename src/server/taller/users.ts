@@ -92,6 +92,7 @@ export async function createUser(
           branchId: actor.branchId,
           createdBy: actor.id,
           isActive: true,
+          tourPending: true,
           createdAt: now,
           updatedAt: now,
         })

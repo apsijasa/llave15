@@ -1,0 +1,132 @@
+---
+import TourMascot from "./TourMascot.astro";
+
+interface Props {
+  title: string;
+  text: string;
+  number: number;
+  total: number;
+  /** Enlace al paso siguiente; en el último paso no hay. */
+  nextHref: string | null;
+  /** Página a la que se vuelve al omitir o terminar. */
+  returnTo: string;
+}
+
+const { title, text, number, total, nextHref, returnTo } = Astro.props;
+---
+
+<aside class="tour" aria-labelledby="tour-title">
+  <TourMascot />
+  <div class="tour-bubble">
+    <div class="tour-speech">
+    <p class="tour-count">Recorrido guiado · paso {number} de {total}</p>
+    <h2 id="tour-title">{title}</h2>
+    <p>{text}</p>
+    <form class="tour-actions" method="post" action="/taller/recorrido">
+      <input type="hidden" name="volver" value={returnTo} />
+      {
+        nextHref ? (
+          <>
+            <a class="btn" href={nextHref}>
+              Continuar
+            </a>
+            <button type="submit" class="btn ghost">
+              Omitir
+            </button>
+          </>
+        ) : (
+          <button type="submit" class="btn">
+            Terminar
+          </button>
+        )
+      }
+    </form>
+  </div>
+  </div>
+</aside>
+
+<style is:global>
+  /* Quince a un lado y su globo de diálogo saliendo de él; lo transparente deja pasar el toque. */
+  .taller .tour {
+    position: fixed;
+    z-index: 20;
+    right: clamp(8px, 3vw, 24px);
+    bottom: clamp(8px, 3vw, 24px);
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    gap: 22px;
+    width: min(620px, calc(100vw - 16px));
+    pointer-events: none;
+  }
+  .taller .tour-bubble {
+    position: relative;
+    flex: 1;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    color: var(--ink);
+    pointer-events: auto;
+  }
+  /* La punta del globo, a la altura de los ojos. */
+  .taller .tour-bubble::after {
+    content: "";
+    position: absolute;
+    right: -10px;
+    bottom: 110px;
+    width: 18px;
+    height: 18px;
+    border: solid var(--ink);
+    border-width: 2px 2px 0 0;
+    background: var(--surface);
+    transform: rotate(45deg);
+  }
+  .taller .tour-speech {
+    display: grid;
+    gap: 8px;
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: 16px 20px;
+  }
+  .taller .tour-count {
+    color: var(--steel);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .taller .tour-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 4px 0 0;
+  }
+  /* Deja sitio para llegar al final de la página sin que el recorrido lo tape. */
+  .taller:has(.tour) .taller-content {
+    padding-bottom: 380px;
+  }
+  /* En el teléfono Quince va encima del globo. */
+  @media (max-width: 599px) {
+    .taller .tour {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+    }
+    .taller .tour-mascot {
+      align-self: flex-end;
+      width: 76px;
+      height: auto;
+      margin-right: 16px;
+    }
+    .taller .tour-bubble::after {
+      top: -11px;
+      right: 46px;
+      bottom: auto;
+      transform: rotate(-45deg);
+    }
+    .taller .tour-speech {
+      max-height: 55vh;
+    }
+    .taller:has(.tour) .taller-content {
+      padding-bottom: 540px;
+    }
+  }
+</style>

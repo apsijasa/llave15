@@ -54,6 +54,7 @@ Astro 7 (output server, @astrojs/node standalone) · TypeScript 6 · Preact (isl
 - **Uso interno (F2-D35).** `products.for_sale = false`: sin precio de venta, fuera de la venta de mostrador y de los repuestos de la orden; el consumo se registra con `recordInternalUse` (`products.ts`) como `ajuste` negativo `Uso en taller`.
 
 - **Agente de WhatsApp para el personal (BG-D62, serie W).** Meta → `GET/POST /api/whatsapp/webhook` → `handleWebhookVerify`/`handleWebhookEvent` en `src/server/whatsapp/webhook.ts` (firma `X-Hub-Signature-256` → zod → `ingestInbound`, único por `wamid`, teléfono resuelto a un `SessionUser` por `agent_phones` → `processInbound` en la misma petición, ≤ 20 s) → `runAgentTurn` (`src/server/agent/loop.ts`: OpenAI Responses API con `store:false`; cada herramienta llama a la función de `src/server/**` con el `SessionUser` real) → `postText` (`src/server/whatsapp/text.ts`) → fila `out` en `agent_messages`. Escrituras solo por `agent_pending_actions` y la pregunta "¿Confirmo? Responde SÍ." que decide el servidor; sin pagos, ventas, stock ni precios. Barredora `POST /api/tareas/agente` (`TASKS_SECRET`). Detalle en `.claude/rules/agent.md`.
+- **Recorrido de bienvenida.** Los usuarios nuevos (`users.tour_pending`, lo ponen `createUser` y `create-shop`) entran por `/taller` y ven a Quince (`TourCard.astro`): un paso por ventana del menú de su rol, con `?recorrido=N` y sin JavaScript; guion en `src/lib/tour.ts`. «Omitir» y «Terminar» hacen POST a `/taller/recorrido`.
 
 **Fronteras.**
 
