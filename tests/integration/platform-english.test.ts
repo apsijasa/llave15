@@ -43,3 +43,13 @@ describe("sitio de Llave 15 en inglés", () => {
     expect(mail.text).toContain("Hi Paula");
   });
 });
+
+describe("menú de idiomas", () => {
+  it("lista ESP y ENG con bandera y marca el idioma de la página", async () => {
+    const html = await render("../../src/pages/en/index.astro", "https://llave15.cl/en");
+    expect(html).toContain('<details class="s-lang"');
+    expect(html).toContain("/brand/flag-es.svg");
+    expect(html).toContain("/brand/flag-en.svg");
+    expect(html).toMatch(/aria-current="true"[^>]*aria-label="ENG English"/);
+  });
+});

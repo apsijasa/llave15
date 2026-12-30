@@ -5,7 +5,7 @@ export const PLATFORM_SITE_EN: PlatformSiteContent = {
   htmlLang: "en",
   ogLocale: "en_US",
   paths: { home: "/en", demo: "/en/demo", privacy: "/en/privacy-notice" },
-  otherLang: { label: "Español", lang: "es" },
+  language: { code: "ENG", name: "English", flag: "/brand/flag-en.svg", menuLabel: "Language" },
   title: "Bike shop management software — Llave 15",
   description:
     "Online booking, tablet check-in, work orders, customer approval, inventory and cash register for bike shops.",

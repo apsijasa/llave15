@@ -13,8 +13,8 @@ export type PlatformSiteContent = {
   htmlLang: string;
   ogLocale: string;
   paths: { home: string; demo: string; privacy: string };
-  /** Enlace a la misma página en el otro idioma. */
-  otherLang: { label: string; lang: string };
+  /** Idioma de estos textos en el menú desplegable: sigla, nombre, bandera y título del menú. */
+  language: { code: string; name: string; flag: string; menuLabel: string };
   title: string;
   description: string;
   descriptor: string;
@@ -82,7 +82,7 @@ export const PLATFORM_SITE: PlatformSiteContent = {
   htmlLang: "es-CL",
   ogLocale: "es_CL",
   paths: { home: "/", demo: "/demo", privacy: "/aviso-de-privacidad" },
-  otherLang: { label: "English", lang: "en" },
+  language: { code: "ESP", name: "Español", flag: "/brand/flag-es.svg", menuLabel: "Idioma" },
   title: "Software para talleres de bicicletas en Chile — Llave 15",
   description:
     "Software de gestión para talleres de bicicletas en Chile: reservas en línea, recepción en tablet, órdenes de trabajo, inventario y caja.",
