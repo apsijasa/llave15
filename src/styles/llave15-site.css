@@ -77,13 +77,61 @@
   gap: 8px;
 }
 .s-lang {
-  display: inline-flex;
+  position: relative;
+}
+.s-lang summary,
+.s-lang a {
+  display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 8px;
   min-height: 44px;
-  padding: 0 8px;
-  color: var(--ink-2);
-  font-weight: 500;
+  padding: 0 12px;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.s-lang summary {
+  cursor: pointer;
+  list-style: none;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.s-lang summary::-webkit-details-marker {
+  display: none;
+}
+.s-lang summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.s-lang[open] summary::after {
+  transform: translateY(1px) rotate(225deg);
+}
+.s-lang img {
+  border: 1px solid var(--rule);
+}
+.s-lang ul {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+}
+.s-lang a:hover,
+.s-lang a[aria-current] {
+  background: var(--ground);
 }
 @media (max-width: 1024px) {
   .s-nav {
@@ -102,6 +150,11 @@
   .s-actions {
     width: 100%;
     margin-left: 0;
+    flex-wrap: wrap;
+  }
+  .s-lang ul {
+    right: auto;
+    left: 0;
   }
   .s-actions .btn {
     flex: 1;

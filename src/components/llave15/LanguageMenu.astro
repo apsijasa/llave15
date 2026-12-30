@@ -1,0 +1,42 @@
+---
+/** Lista desplegable de idiomas de la cabecera del sitio comercial (`<details>`, sin script). */
+interface Props {
+  label: string;
+  options: {
+    code: string;
+    name: string;
+    flag: string;
+    lang: string;
+    href: string;
+    current: boolean;
+  }[];
+}
+
+const { label, options } = Astro.props;
+const active = options.find((option) => option.current) ?? options[0];
+---
+
+<details class="s-lang">
+  <summary aria-label={`${label}: ${active?.code} ${active?.name}`}>
+    <img src={active?.flag} alt="" width="22" height="15" />
+    {active?.code}
+  </summary>
+  <ul>
+    {
+      options.map((option) => (
+        <li>
+          <a
+            href={option.href}
+            hreflang={option.lang}
+            lang={option.lang}
+            aria-current={option.current ? "true" : undefined}
+            aria-label={`${option.code} ${option.name}`}
+          >
+            <img src={option.flag} alt="" width="22" height="15" />
+            {option.code}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</details>

@@ -1,4 +1,5 @@
 ---
+import LanguageMenu from "../components/llave15/LanguageMenu.astro";
 import { getAppEnv } from "../lib/env.ts";
 import { platformJsonLd } from "../lib/platform-jsonld.ts";
 import { PLATFORM } from "../lib/platform.ts";
@@ -73,9 +74,15 @@ const jsonLd =
           {content.nav.map((item) => <a href={item.href}>{item.label}</a>)}
         </nav>
         <div class="s-actions">
-          <a class="s-lang" href={otherPath} hreflang={content.otherLang.lang} lang={content.otherLang.lang}>
-            {content.otherLang.label}
-          </a>
+          <LanguageMenu
+            label={content.language.menuLabel}
+            options={[PLATFORM_SITE, PLATFORM_SITE_EN].map((site) => ({
+              ...site.language,
+              lang: site.htmlLang,
+              href: site === content ? path : otherPath,
+              current: site === content,
+            }))}
+          />
           <a class="btn ghost" href="/admin/login">{content.chrome.login}</a>
           {showDemoButton && <a class="btn" href={content.paths.demo}>{content.chrome.requestDemo}</a>}
         </div>
