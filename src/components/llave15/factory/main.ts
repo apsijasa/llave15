@@ -15,7 +15,7 @@ import {
   STATION_IDS,
   type StationId,
 } from "../../../lib/factory-content.ts";
-import { type Bike, makeBike, markWear } from "./bike.ts";
+import { type Bike, FRONT_X, makeBike, markWear, REAR_X } from "./bike.ts";
 import { updateHud } from "./hud.ts";
 import { bikeState, CYCLE, timeAt } from "./timeline.ts";
 import { BAY_Z, makeWorld, stationX, type World } from "./world.ts";
@@ -52,7 +52,7 @@ function place(bikes: Record<BikeId, Bike>, state: State): void {
     const repairing = now.station === "reparacion" && !now.moving;
     const lift = repairing ? Math.sin(Math.PI * now.progress) : 0;
     bike.wheels.forEach((wheel, side) => {
-      wheel.position.x = (side ? 0.93 : -0.9) + (side ? 0.55 : -0.55) * lift;
+      wheel.position.x = (side ? FRONT_X : REAR_X) + (side ? 0.55 : -0.55) * lift;
       wheel.position.z = 0.5 * lift;
       wheel.rotation.z = now.moving ? -state.seconds * 5 : repairing ? -state.seconds * 2 : 0;
     });
