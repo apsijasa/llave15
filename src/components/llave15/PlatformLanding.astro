@@ -1,6 +1,7 @@
 ---
 import { FEATURE_PATHS } from "../../lib/platform-features.ts";
 import type { PlatformSiteContent } from "../../lib/platform-site.ts";
+import FactoryLine from "./FactoryLine.astro";
 
 /** Landing de Llave 15 en `llave15.cl/` y `/en`: el producto, sin datos de ningún taller. */
 interface Props {
@@ -46,6 +47,8 @@ const anchors = site.nav.map((item) => item.href.split("#")[1]);
       </figure>
     </div>
   </section>
+
+  <FactoryLine lang={site.htmlLang === "en" ? "en" : "es"} />
 
   <section id={anchors[0]} class="s-band s-band--surface" aria-labelledby="funciones-titulo">
     <div class="wrap">

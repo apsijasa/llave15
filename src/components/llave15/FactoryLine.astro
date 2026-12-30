@@ -1,0 +1,104 @@
+---
+import {
+  BIKE_IDS,
+  EXAMPLE_STATIONS,
+  factoryContent,
+  STATION_IDS,
+  stationMinutes,
+} from "../../lib/factory-content.ts";
+import type { SiteLang } from "../../lib/platform-site.ts";
+import "../../styles/llave15-factory.css";
+import { formatMinutes } from "./factory/hud.ts";
+
+/** Animación «línea de producción» de la landing: texto en HTML y, encima, la escena 3D. */
+interface Props {
+  lang: SiteLang;
+}
+
+const { lang } = Astro.props;
+const text = factoryContent(lang);
+---
+
+<section class="s-band f-line" aria-labelledby="linea-titulo" data-factory data-lang={lang}>
+  <div class="wrap">
+    <div class="s-head-block">
+      <p class="s-eyebrow">{text.eyebrow}</p>
+      <h2 id="linea-titulo">{text.title}</h2>
+      <p class="s-muted">{text.lead}</p>
+    </div>
+
+    <div class="f-bar">
+      <div class="f-bikes" role="group" aria-label={text.bikesLabel}>
+        {BIKE_IDS.map((id) => (
+          <button type="button" class="f-chip" data-bike={id} aria-pressed={id === "ruta" ? "true" : "false"}>{text.bikes[id].name}</button>
+        ))}
+      </div>
+      <div class="f-bikes">
+        <button type="button" class="f-chip" data-action="view" data-follow={text.follow} data-overview={text.overview}>{text.overview}</button>
+        <button type="button" class="f-chip" data-action="play" data-play={text.play} data-pause={text.pause}>{text.pause}</button>
+      </div>
+    </div>
+
+    <div class="f-stage" data-f="stage" role="img" aria-label={text.canvasLabel}>
+      <p class="f-fallback">{text.noWebgl}</p>
+      <p class="f-wait"><strong data-f="waiting">0</strong> <span data-f="waiting-text">{text.waiting}</span></p>
+    </div>
+
+    <div class="f-panels">
+      <div class="f-card">
+        <div class="f-card-top">
+          <p class="f-order" data-f="order">{text.bikes.ruta.name}</p>
+          <span class="status status--creado" data-f="status">{text.stations.reserva.status}</span>
+        </div>
+        <p class="s-muted" data-f="service">{text.bikes.ruta.service}</p>
+        <p data-f="text">{text.stations.reserva.text}</p>
+        <p class="f-alert" data-f="alert" aria-live="polite" hidden></p>
+        <dl>
+          <dt>{text.orderTime}</dt>
+          <dd data-f="clock">0 min</dd>
+          <dt>{text.totalLabel}</dt>
+          <dd data-f="total">{text.bikes.ruta.total}</dd>
+        </dl>
+      </div>
+      <figure class="f-screen">
+        <figcaption>{text.screenTitle}</figcaption>
+        <img data-f="screen" src="/factory/reserva.webp" alt="" width="640" height="480" loading="lazy" />
+      </figure>
+    </div>
+
+    <ol class="f-times" aria-label={text.stationsLabel}>
+      {STATION_IDS.map((id, index) => (
+        <li>
+          <button type="button" data-station={id} class={id === "aprobacion" ? "f-time f-time--slow" : "f-time"}>
+            <span class="f-time-name">{index + 1}. {text.stations[id].name}</span>
+            <span class="f-time-value">
+              <span data-f="minutes">{id === "reserva" ? text.online : formatMinutes(stationMinutes(id, "ruta"))}</span>
+              {EXAMPLE_STATIONS.includes(id) && <abbr title={text.example}>*</abbr>}
+            </span>
+            <span class="f-time-bar" aria-hidden="true"></span>
+            {id === "aprobacion" && <span class="f-time-tag">{text.bottleneck}</span>}
+          </button>
+        </li>
+      ))}
+    </ol>
+    <p class="f-note">{text.note}</p>
+  </div>
+</section>
+
+<script>
+  const section = document.querySelector<HTMLElement>("[data-factory]");
+  if (section) {
+    // La librería 3D se descarga solo cuando la sección se acerca a la pantalla.
+    const near = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        near.disconnect();
+        import("./factory/main.ts")
+          .then((factory) => factory.mountFactory(section))
+          .catch(() => section.classList.add("f-failed"));
+      },
+      { rootMargin: "600px" },
+    );
+    near.observe(section);
+  }
+</script>
