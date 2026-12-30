@@ -1,0 +1,188 @@
+/* Animación «línea del taller» de la landing. Solo variables de tokens.css (:root.l15). */
+.f-line .wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.f-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.f-bikes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.f-chip {
+  min-height: 44px;
+  padding: 0 16px;
+  font: 600 0.875rem / 1 var(--body);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.f-chip[aria-pressed="true"] {
+  color: var(--on-ink);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.f-stage {
+  position: relative;
+  height: clamp(300px, 52vh, 520px);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+}
+.f-stage canvas {
+  display: block;
+}
+.f-fallback,
+.f-wait {
+  position: absolute;
+  left: 12px;
+}
+.f-fallback {
+  top: 12px;
+  right: 12px;
+  display: none;
+}
+.f-failed .f-fallback {
+  display: block;
+}
+.f-wait {
+  z-index: 1;
+  bottom: 12px;
+  padding: 6px 12px;
+  font-size: 0.875rem;
+  color: var(--status-waiting-ink);
+  background: var(--status-waiting-bg);
+  border-radius: var(--radius-control);
+}
+.f-line:not(.f-ready) .f-wait {
+  display: none;
+}
+.f-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+}
+.f-card,
+.f-screen {
+  margin: 0;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+}
+.f-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.f-card .status {
+  padding: 4px 10px;
+  border-radius: var(--radius-control);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.f-order {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.f-card dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+  margin: auto 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.f-card dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+.f-alert {
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  font-weight: 600;
+}
+.f-alert[data-tone="bad"] {
+  color: var(--status-blocking-ink);
+  background: var(--status-blocking-bg);
+}
+.f-alert[data-tone="good"] {
+  color: var(--status-ready-ink);
+  background: var(--status-ready-bg);
+}
+.f-screen figcaption {
+  font-size: 0.875rem;
+  color: var(--steel);
+}
+.f-screen img {
+  width: 100%;
+  height: 260px;
+  object-fit: contain;
+}
+.f-times {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.f-times li {
+  display: flex;
+}
+.f-time {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  text-align: left;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.f-time[aria-current="true"] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.f-time-value {
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.f-time-bar {
+  width: max(4px, calc(var(--share, 0) * 100%));
+  height: 6px;
+  background: var(--steel);
+}
+.f-time--slow {
+  background: var(--status-waiting-bg);
+}
+.f-time--slow .f-time-bar {
+  background: var(--accent);
+}
+.f-time-tag {
+  font-weight: 700;
+  color: var(--status-waiting-ink);
+}
+.f-note {
+  font-size: 0.8125rem;
+  color: var(--steel);
+}
