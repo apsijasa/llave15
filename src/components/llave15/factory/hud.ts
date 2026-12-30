@@ -89,6 +89,6 @@ export function updateHud(
   set(el(root, "waiting"), String(waiting));
   set(el(root, "waiting-text"), waiting === 1 ? content.waitingOne : content.waiting);
   const image = el(root, "screen") as HTMLImageElement;
-  const source = `${root.dataset.assets ?? "/factory/"}${content.stations[state.station].screen}.webp`;
+  const source = `${root.dataset.assets ?? "/brand/factory/"}${content.stations[state.station].screen}.webp`;
   if (image.getAttribute("src") !== source) image.setAttribute("src", source);
 }
