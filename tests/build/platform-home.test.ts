@@ -17,8 +17,10 @@ describe("landing de Llave 15 construida", () => {
     expect(html).toContain('href="/aviso-de-privacidad"');
   });
 
-  it("no trae la portada heredada: ni JSON-LD, ni isla, ni el taller", () => {
-    expect(html).not.toContain("application/ld+json");
+  it("no trae la portada heredada: ni su JSON-LD, ni isla, ni el taller", () => {
+    // El único JSON-LD es el de Llave 15; el de la portada heredada nombra al taller.
+    expect(html).not.toContain("BikeStore");
+    expect(html.match(/application\/ld\+json/g)).toHaveLength(1);
     expect(html).not.toContain("<astro-island");
     expect(html).not.toContain("Vector Bikes");
   });

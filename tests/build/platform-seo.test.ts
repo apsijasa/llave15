@@ -32,7 +32,8 @@ describe("SEO de llave15.cl en el build", () => {
     expect(sitemap).toContain("<loc>https://llave15.cl/demo</loc>");
     expect(sitemap).toContain("<loc>https://llave15.cl/aviso-de-privacidad</loc>");
     expect(sitemap).toContain("<loc>https://llave15.cl/en</loc>");
-    expect(sitemap.split("<loc>").length - 1).toBe(6);
+    expect(sitemap.split("<loc>").length - 1).toBe(18);
+    expect(sitemap).toContain("<loc>https://llave15.cl/funciones/ordenes-de-trabajo</loc>");
     expect(sitemap).not.toContain("vectorbikes.cl");
   });
 
@@ -49,6 +50,24 @@ describe("SEO de llave15.cl en el build", () => {
     expect(read("platform-home.html")).toContain(
       '<link rel="canonical" href="https://llave15.cl/"',
     );
+  });
+
+  it("la landing de Llave 15 describe el producto con datos estructurados", () => {
+    const html = read("platform-home.html");
+    const json = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(html)?.[1] ?? "{}";
+    const types = JSON.parse(json)["@graph"].map((node: { "@type": string }) => node["@type"]);
+    expect(types).toEqual(["Organization", "WebSite", "SoftwareApplication"]);
+    expect(html).toContain("Software para talleres de bicicletas en Chile</h1>");
+  });
+
+  it("cada función tiene su página, enlazada con la del otro idioma", () => {
+    // Prerenderizada: el dominio del canonical sale de `APP_URL` al construir, como el del aviso.
+    const html = readFileSync("dist/client/funciones/ordenes-de-trabajo/index.html", "utf8");
+    expect(html).toMatch(/rel="canonical" href="[^"]+\/funciones\/ordenes-de-trabajo"/);
+    expect(html).toMatch(/hreflang="en" href="[^"]+\/en\/features\/work-orders"/);
+    expect(html).not.toContain("application/ld+json");
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(existsSync("dist/client/en/features/work-orders/index.html")).toBe(true);
   });
 
   it("la landing de Llave 15 se comparte con su imagen y su firma", () => {

@@ -18,6 +18,8 @@ export type PlatformSiteContent = {
   title: string;
   description: string;
   descriptor: string;
+  /** `h1` de la portada: lo que la gente busca en Google. */
+  heading: string;
   tagline: string;
   lead: string;
   nav: readonly { href: string; label: string }[];
@@ -81,10 +83,11 @@ export const PLATFORM_SITE: PlatformSiteContent = {
   ogLocale: "es_CL",
   paths: { home: "/", demo: "/demo", privacy: "/aviso-de-privacidad" },
   otherLang: { label: "English", lang: "en" },
-  title: "Llave 15 — Software de gestión para talleres de bicicletas",
+  title: "Software para talleres de bicicletas en Chile — Llave 15",
   description:
-    "Reservas en línea, recepción en tablet, órdenes de trabajo, aprobación del cliente, inventario y caja para talleres de bicicletas.",
+    "Software de gestión para talleres de bicicletas en Chile: reservas en línea, recepción en tablet, órdenes de trabajo, inventario y caja.",
   descriptor: PLATFORM.descriptor,
+  heading: "Software para talleres de bicicletas en Chile",
   tagline: "Cada bicicleta, del ingreso a la entrega.",
   lead: "Llave 15 reúne agenda, órdenes, fichas de bicicletas e inventario para que tu taller sepa qué está pasando con cada trabajo y qué acción corresponde.",
   nav: [

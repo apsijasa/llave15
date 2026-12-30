@@ -1,0 +1,27 @@
+---
+import FeaturePage from "../../../components/llave15/FeaturePage.astro";
+import PlatformSiteLayout from "../../../layouts/PlatformSiteLayout.astro";
+import { FEATURE_PATHS } from "../../../lib/platform-features.ts";
+import { PLATFORM_FEATURES_EN } from "../../../lib/platform-features-en.ts";
+import { PLATFORM_SITE_EN } from "../../../lib/platform-site-en.ts";
+
+export const prerender = true;
+
+export function getStaticPaths() {
+  return PLATFORM_FEATURES_EN.map((feature) => ({ params: { feature: feature.slug } }));
+}
+
+const index = PLATFORM_FEATURES_EN.findIndex((item) => item.slug === Astro.params.feature);
+const feature = PLATFORM_FEATURES_EN[index];
+if (!feature) return new Response(null, { status: 404 });
+---
+
+<PlatformSiteLayout
+  title={feature.title}
+  description={feature.description}
+  path={FEATURE_PATHS.en[index] ?? "/en"}
+  otherPath={FEATURE_PATHS.es[index]}
+  content={PLATFORM_SITE_EN}
+>
+  <FeaturePage content={PLATFORM_SITE_EN} feature={feature} />
+</PlatformSiteLayout>

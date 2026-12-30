@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FEATURE_PATHS } from "../../src/lib/platform-features.ts";
 import {
   robotsTxt,
   type SeoHost,
@@ -69,6 +70,7 @@ describe("sitemap por dominio", () => {
       "https://llave15.cl/en",
       "https://llave15.cl/en/demo",
       "https://llave15.cl/en/privacy-notice",
+      ...[...FEATURE_PATHS.es, ...FEATURE_PATHS.en].map((path) => `https://llave15.cl${path}`),
     ]);
   });
 
